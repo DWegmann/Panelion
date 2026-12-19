@@ -4,13 +4,12 @@ import CoreFoundation
 typealias GrafanaJSON = [String: Any]
 
 enum GrafanaImportError: LocalizedError {
-    case dashboard, frames, tooLarge
+    case dashboard, tooLarge
 
     var errorDescription: String? {
         switch self {
-        case .dashboard: "Die Datei enthält kein erkanntes Grafana-Dashboard oder Panel."
-        case .frames: "Die Datei enthält keine Grafana-Datenframes. Wähle im Panel-Inspektor „Panel data JSON“."
-        case .tooLarge: "Die JSON-Datei ist größer als 25 MB."
+        case .dashboard: "Die Antwort enthält kein erkanntes Grafana-Dashboard."
+        case .tooLarge: "Die Dashboard-Antwort ist größer als 25 MB."
         }
     }
 }
@@ -44,16 +43,6 @@ struct GrafanaTimeRange {
             return dates.lowerBound.formatted(style) + " – " + dates.upperBound.formatted(style)
         }
         return from + " – " + to
-    }
-
-    var urlParameters: [URLQueryItem] {
-        if let dates {
-            return [
-                URLQueryItem(name: "from", value: String(Int64(dates.lowerBound.timeIntervalSince1970 * 1_000))),
-                URLQueryItem(name: "to", value: String(Int64(dates.upperBound.timeIntervalSince1970 * 1_000)))
-            ]
-        }
-        return [URLQueryItem(name: "from", value: from), URLQueryItem(name: "to", value: to)]
     }
 }
 
@@ -106,7 +95,6 @@ struct GrafanaPanel {
     let type: String
     let options: GrafanaJSON
     let fieldConfig: GrafanaJSON
-    let snapshot: [GrafanaFrame]
     let queries: Int
     let liveQuery: GrafanaLiveQuery
 
@@ -447,13 +435,6 @@ enum GrafanaConverter {
         throw GrafanaImportError.dashboard
     }
 
-    static func frames(from data: Data) throws -> [GrafanaFrame] {
-        guard data.count <= 25_000_000 else { throw GrafanaImportError.tooLarge }
-        let frames = frames(in: try JSONSerialization.jsonObject(with: data))
-        guard !frames.isEmpty else { throw GrafanaImportError.frames }
-        return frames
-    }
-
     static func queryFrames(in results: GrafanaJSON) -> [GrafanaFrame] {
         frames(in: ["results": results])
     }
@@ -474,8 +455,6 @@ enum GrafanaConverter {
             target["hide"] = query["hidden"] as? Bool ?? false
             return target
         }
-        let v2Snapshots = queries.flatMap { frames(in: $0.object("spec").object("query").object("spec")["snapshot"]) }
-        let snapshots = frames(in: config["snapshotData"]) + classicTargets.flatMap { frames(in: $0["snapshot"]) } + v2Snapshots
         let visualization = viz["spec"] as? GrafanaJSON ?? config
         let type = viz.string("group") ?? config.string("type") ?? "library-panel"
         let transformations = config.objects("transformations") + data.objects("transformations")
@@ -484,7 +463,7 @@ enum GrafanaConverter {
             key: key, id: config.int("id"), title: config.string("title") ?? "",
             type: type,
             options: visualization.object("options"), fieldConfig: visualization.object("fieldConfig"),
-            snapshot: snapshots, queries: queries.count + classicTargets.count,
+            queries: queries.count + classicTargets.count,
             liveQuery: GrafanaLiveQuery(targets: classicTargets + v2Targets, datasource: config.object("datasource"),
                                         timeFrom: config.string("timeFrom") ?? queryOptions.string("timeFrom"),
                                         timeShift: config.string("timeShift") ?? queryOptions.string("timeShift"),

@@ -11,7 +11,7 @@ if [[ -z "${PANELION_BUILD_DIR:-}" && -d /Volumes/NVME_1TB/Codex-Project-Assets 
 fi
 mkdir -p "$cache/checks"
 xcrun swiftc -module-cache-path "$cache/checks/ModuleCache" \
-    Kurvenlabor/GrafanaImport.swift Kurvenlabor/GrafanaOrigin.swift Kurvenlabor/GrafanaLiveAPI.swift \
+    Panelion/GrafanaImport.swift Panelion/GrafanaOrigin.swift Panelion/GrafanaLiveAPI.swift \
     Panelion/GrafanaViewerDashboardModel.swift tools/ViewerChecks.swift \
     -o "$cache/checks/ViewerChecks"
 "$cache/checks/ViewerChecks"

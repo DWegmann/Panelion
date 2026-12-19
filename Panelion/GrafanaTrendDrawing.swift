@@ -28,7 +28,7 @@ enum GrafanaRenderSignposts {
         }
     }
 
-    private static let signposter = OSSignposter(subsystem: "eu.dwegmann.Kurvenlabor", category: "Grafana rendering")
+    private static let signposter = OSSignposter(subsystem: "eu.dwegmann.Panelion", category: "Grafana rendering")
     private static let captures = OSAllocatedUnfairLock(initialState: [UUID: Capture]())
 
     static func startCapture() -> UUID {
@@ -85,44 +85,14 @@ struct GrafanaPlotBounds: PreferenceKey {
     }
 }
 
-enum GrafanaTrendForm: String, CaseIterable, Identifiable {
-    case original, lines, areas, dots, bars
-
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .original: "Grafana-Form"
-        case .lines: "Linien"
-        case .areas: "Flächen"
-        case .dots: "Punkte"
-        case .bars: "Säulen"
-        }
-    }
-
-    func drawsBars(in line: GrafanaSeries) -> Bool { self == .bars || (self == .original && line.mode == "bars") }
-    func drawsLine(in line: GrafanaSeries) -> Bool {
-        self == .lines || self == .areas || (self == .original && line.mode != "bars" && line.mode != "points")
-    }
-    func drawsDots(in line: GrafanaSeries) -> Bool {
-        self == .dots || (self == .original && (line.mode == "points" || (!drawsBars(in: line) && line.showsPoints)))
-    }
-    func fillOpacity(in line: GrafanaSeries) -> Double {
-        switch self {
-        case .original: line.style.opacity
-        case .areas: line.style.opacity > 0 ? line.style.opacity : 0.23
-        default: 0
-        }
-    }
-}
-
 actor GrafanaTrendShapeWorker {
     static let shared = GrafanaTrendShapeWorker()
 
-    func completePlot(in layout: GrafanaDrawingLayout, series: [GrafanaSeries], form: GrafanaTrendForm,
+    func completePlot(in layout: GrafanaDrawingLayout, series: [GrafanaSeries],
                       axes: DrawingMarks, panelID: Int?) -> DrawingMarks? {
         guard !Task.isCancelled else { return nil }
         return GrafanaRenderSignposts.measure("Build chart shapes", panelID: panelID) {
-            layout.appendingSeries(series, form: form, to: axes)
+            layout.appendingSeries(series, to: axes)
         }
     }
 }
@@ -347,14 +317,14 @@ struct GrafanaTrendData {
         stackedValues[line.id]?[point.id]
     }
 
-    func bar(for point: GrafanaPoint, in line: GrafanaSeries, usesStack: Bool = false) -> (time: ClosedRange<Date>, value: ClosedRange<Double>)? {
+    func bar(for point: GrafanaPoint, in line: GrafanaSeries) -> (time: ClosedRange<Date>, value: ClosedRange<Double>)? {
         let width = min(max(line.style.custom.number("barWidthFactor") ?? 0.76, 0.1), 1)
         let alignment = min(1, max(-1, line.style.custom.number("barAlignment") ?? 0))
         let half = barInterval * width / 2
         let center = point.time.addingTimeInterval(alignment * barInterval / 2)
         let start = max(xDomain.lowerBound, center.addingTimeInterval(-half))
         let end = min(xDomain.upperBound, center.addingTimeInterval(half))
-        let stack = usesStack ? stack(for: point, in: line) : nil
+        let stack = stack(for: point, in: line)
         let base = stack?.start ?? 0
         let value = stack?.end ?? point.value
         let domain = domain(for: line)
@@ -449,7 +419,7 @@ private struct GrafanaTimeAxis {
         let sampleFormat = format(for: duration * 40 / max(1, width))
         let sample = sampleFormat.string(from: domain.upperBound)
         let spacing = sample.reduce(CGFloat(18)) { width, character in
-            width + (Self.timeLabelAdvances[character] ?? DrawingLabelFont.grafana.width(of: String(character)))
+            width + (Self.timeLabelAdvances[character] ?? DrawingLabelFont.width(of: String(character)))
         }
         let minimumStep = duration * spacing / max(1, width)
         let secondSteps: [TimeInterval] = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5,
@@ -517,7 +487,7 @@ struct GrafanaDrawingLayout {
             return
         }
         let offsets = zip([primaryTicks, secondaryTicks], [model.axisStyle, model.secondaryAxis?.style]).map { ticks, style -> CGFloat in
-            guard let widest = ticks.map({ DrawingLabelFont.grafana.width(of: $0.title) }).max() else { return 9 }
+            guard let widest = ticks.map({ DrawingLabelFont.width(of: $0.title) }).max() else { return 9 }
             let captionWidth: CGFloat = style?.custom.string("axisLabel")?.isEmpty == false ? 28 : 0
             let ticksWidth = style?.custom.number("axisWidth") ?? (min(size.width * 0.4, ceil(widest)) + 10)
             return max(0, ticksWidth) + captionWidth
@@ -558,8 +528,8 @@ struct GrafanaDrawingLayout {
         return model.nearestIndex(to: model.xDomain.lowerBound.addingTimeInterval(offset * duration))
     }
 
-    func plotMarks(series: [GrafanaSeries], form: GrafanaTrendForm) -> DrawingMarks {
-        appendingSeries(series, form: form, to: axisMarks())
+    func plotMarks(series: [GrafanaSeries]) -> DrawingMarks {
+        appendingSeries(series, to: axisMarks())
     }
 
     func axisMarks() -> DrawingMarks {
@@ -577,7 +547,7 @@ struct GrafanaDrawingLayout {
             let column = x(date)
             marks.paths.append(.init(points: [.init(x: column, y: plot.minY), .init(x: column, y: plot.maxY + 4)],
                                      ink: GrafanaTheme.gridInk, width: gridWidth))
-            let half = DrawingLabelFont.grafana.width(of: title) / 2
+            let half = DrawingLabelFont.width(of: title) / 2
             let labelX = min(max(column, half), max(half, size.width - half))
             marks.labels.append(.init(point: .init(x: labelX, y: plot.maxY + (compact ? 12 : 17)), text: title, alignment: .center))
         }
@@ -618,13 +588,13 @@ struct GrafanaDrawingLayout {
         return marks
     }
 
-    func appendingSeries(_ series: [GrafanaSeries], form: GrafanaTrendForm, to axes: DrawingMarks) -> DrawingMarks {
+    func appendingSeries(_ series: [GrafanaSeries], to axes: DrawingMarks) -> DrawingMarks {
         var marks = axes
         let gridWidth = 1 / max(1, displayScale)
         for line in series {
-            if form.drawsBars(in: line) {
+            if line.mode == "bars" {
                 for sample in line.points {
-                    guard let bounds = model.bar(for: sample, in: line, usesStack: form == .original) else { continue }
+                    guard let bounds = model.bar(for: sample, in: line) else { continue }
                     let domain = model.domain(for: line)
                     let rawFrom = x(bounds.time.lowerBound)
                     let rawTo = x(bounds.time.upperBound)
@@ -645,12 +615,12 @@ struct GrafanaDrawingLayout {
                                              opacity: line.style.opacity > 0 ? line.style.opacity : 1, filled: true))
                 }
             } else {
-                if form.drawsLine(in: line) {
-                    appendCurves(line, form: form, marks: &marks)
+                if line.mode != "points" {
+                    appendCurves(line, marks: &marks)
                 }
-                let automatic = form == .original && (line.style.custom.string("showPoints") ?? "auto") == "auto"
-                if form.drawsDots(in: line) || automatic {
-                    let all = form.drawsDots(in: line) || showsAutomaticPoints(in: line)
+                let automatic = (line.style.custom.string("showPoints") ?? "auto") == "auto"
+                if line.showsPoints || line.mode == "points" || automatic {
+                    let all = line.showsPoints || line.mode == "points" || showsAutomaticPoints(in: line)
                     let showIsolated = line.style.custom["spanNulls"] as? Bool != true
                     let radius = line.dotRadius
                     let visible = line.points.filter { model.xDomain.contains($0.time) }
@@ -658,7 +628,7 @@ struct GrafanaDrawingLayout {
                         (showIsolated &&
                          (index == 0 || visible[index - 1].segment != sample.segment) &&
                          (index == visible.count - 1 || visible[index + 1].segment != sample.segment)) {
-                        marks.dots.append(.init(point: point(sample, in: line, usesStack: form == .original), ink: line.ink, radius: radius))
+                        marks.dots.append(.init(point: point(sample, in: line), ink: line.ink, radius: radius))
                     }
                 }
             }
@@ -678,7 +648,7 @@ struct GrafanaDrawingLayout {
                                   text: title, alignment: .center, rotation: right ? 90 : -90))
     }
 
-    func cursorMarks(series: [GrafanaSeries], selection: Date?, form: GrafanaTrendForm) -> DrawingMarks {
+    func cursorMarks(series: [GrafanaSeries], selection: Date?) -> DrawingMarks {
         guard let selection else { return DrawingMarks() }
         var marks = DrawingMarks()
         let column = x(selection)
@@ -686,30 +656,30 @@ struct GrafanaDrawingLayout {
                              ink: GrafanaTheme.labelInk, opacity: 0.72, dash: [4, 3])]
         marks.dots = series.compactMap { line in
             guard let selected = line.point(at: selection) else { return nil }
-            return .init(point: point(selected, in: line, usesStack: form == .original), ink: line.ink, radius: 3)
+            return .init(point: point(selected, in: line), ink: line.ink, radius: 3)
         }
         return marks
     }
 
-    private func point(_ sample: GrafanaPoint, in line: GrafanaSeries, usesStack: Bool) -> DrawingPoint {
-        let value = usesStack ? model.stack(for: sample, in: line)?.end ?? sample.value : sample.value
+    private func point(_ sample: GrafanaPoint, in line: GrafanaSeries) -> DrawingPoint {
+        let value = model.stack(for: sample, in: line)?.end ?? sample.value
         return .init(x: x(sample.time), y: y(value, domain: model.domain(for: line)))
     }
 
-    private func appendCurves(_ line: GrafanaSeries, form: GrafanaTrendForm, marks: inout DrawingMarks) {
+    private func appendCurves(_ line: GrafanaSeries, marks: inout DrawingMarks) {
         let groups = Dictionary(grouping: line.points, by: \.segment)
-        let opacity = form.fillOpacity(in: line)
+        let opacity = line.style.opacity
         for key in groups.keys.sorted() {
             let group = (groups[key] ?? []).sorted { $0.time == $1.time ? $0.id < $1.id : $0.time < $1.time }
             guard let firstVisible = group.firstIndex(where: { $0.time >= model.xDomain.lowerBound }),
                   let lastVisible = group.lastIndex(where: { $0.time <= model.xDomain.upperBound }),
                   firstVisible <= lastVisible + 1 else { continue }
             let samples = Array(group[max(0, firstVisible - 1)...min(group.count - 1, lastVisible + 1)])
-            let points = clipToPlot(interpolate(samples.map { point($0, in: line, usesStack: form == .original) }, mode: line.interpolationName))
+            let points = clipToPlot(interpolate(samples.map { point($0, in: line) }, mode: line.interpolationName))
             guard let first = points.first, let last = points.last else { continue }
             if opacity > 0 {
                 let baseline: [DrawingPoint]
-                if form == .original, let firstSample = samples.first, model.stack(for: firstSample, in: line) != nil {
+                if let firstSample = samples.first, model.stack(for: firstSample, in: line) != nil {
                     let domain = model.domain(for: line)
                     baseline = clipToPlot(interpolate(samples.map { .init(x: x($0.time), y: y(model.stack(for: $0, in: line)?.start ?? 0, domain: domain)) },
                                                       mode: line.interpolationName))

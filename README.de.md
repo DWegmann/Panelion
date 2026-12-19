@@ -6,7 +6,7 @@
 
 Ich habe Panelion für meine eigenen Grafana®-Dashboards auf dem iPad entwickelt. Beim Öffnen siehst du die zuletzt geladenen Messwerte, während die App aktuelle Daten abruft. Ein Doppeltipp vergrößert ein Diagramm auf den ganzen Bildschirm. Einzelne Panels kannst du als Widget auf den Home-Bildschirm legen.
 
-Panelion läuft ab **iPadOS 17** und zeichnet die Panels mit **SwiftUI und Core Animation**. Die Oberfläche ist deutsch. Das Xcode-Projekt enthält die App, eine WidgetKit-Erweiterung und das separate Kurvenlabor. Panelion ist ein unabhängiges Projekt ohne Verbindung zu Grafana Labs.
+Panelion läuft ab **iPadOS 17** und zeichnet die Panels mit **SwiftUI und Core Animation**. Die Oberfläche ist deutsch. Das Xcode-Projekt enthält die App und eine WidgetKit-Erweiterung. Panelion ist ein unabhängiges Projekt ohne Verbindung zu Grafana Labs.
 
 ## Funktionen
 
@@ -30,8 +30,6 @@ Du brauchst einen Mac mit Xcode und einen iPad-Simulator oder ein iPad. Das Proj
 
 2. Wähle das Schema **Panelion** und einen iPad-Simulator. Starte die App mit **⌘R**.
 3. Für ein eigenes iPad wählst du unter **Signing & Capabilities** dasselbe Apple-Entwicklungsteam für **Panelion** und **PanelionWidget**. Setze `GRAFANA_VIEWER_BUNDLE_IDENTIFIER` in beiden Targets auf dieselbe eindeutige Basis-ID mit deinem Präfix. Aus dieser ID leitet Xcode die Widget-ID und die gemeinsame Schlüsselbundgruppe ab.
-
-**Zum Ausprobieren ohne Server** kannst du das Schema **Kurvenlabor** starten. Es enthält synthetische Messwerte und eine lokale Importfunktion. [Anleitung zum Kurvenlabor](docs/kurvenlabor.md#deutsch)
 
 ## Mit Grafana verbinden
 
@@ -78,9 +76,8 @@ bash tools/check.sh
 
 Die Swift-Prüfungen brauchen Xcode auf dem Mac. Sie testen die Dashboard-Auswahl, die Panelsuche, Zeiträume, Zeitumstellungen, Aktualisierungsintervalle und parallele Abrufe ohne Server oder Simulator.
 
-- [Panelion](Panelion/) enthält Dashboard-Navigation, Favoriten, Cache und Hintergrundaktualisierung.
+- [Panelion](Panelion/) enthält Grafana-Client, Dashboard-Navigation, Diagrammdarstellung, Cache und Hintergrundaktualisierung.
 - [PanelionWidget](PanelionWidget/) enthält die WidgetKit-Erweiterung und ihre Konfiguration.
-- [Kurvenlabor](Kurvenlabor/) enthält den gemeinsamen API-Client, die Zeichenverfahren und die separate Test-App.
 - [Native Darstellung](docs/adr/0001-native-dashboard-darstellung.md) und [lokaler Cache](docs/adr/0002-paneldaten-lokal-zwischenspeichern.md) erläutern die Architektur.
 - Der optionale [Chartvergleich](tools/chart-comparison/README.md) zeigt ein natives Panel neben der Webansicht einer lokalen Grafana-OSS-Instanz.
 

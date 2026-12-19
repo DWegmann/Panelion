@@ -38,9 +38,9 @@ private struct ComparisonView: View {
                             paneHeader("Panelion", width: nativeSize.width, height: nativeSize.height)
                             GrafanaViewerGrid(layout: fixture.dashboard.layout) { panel in
                                 GrafanaPanelCard(panel: panel, frames: fixture.measurements.frames,
-                                                 time: fixture.dashboard.time, loadData: nil, openOriginal: nil,
+                                                 time: fixture.dashboard.time,
                                                  liveStatus: .loaded, timeZone: fixture.dashboard.timeZone,
-                                                 allowsComparison: false, preparedTrend: fixture.trend)
+                                                 preparedTrend: fixture.trend)
                                     .onGeometryChange(for: CGSize.self) { $0.size } action: { nativeSize = $0 }
                             }
                             .frame(width: webSize?.panelWidth ?? max(1, paneWidth - 16))

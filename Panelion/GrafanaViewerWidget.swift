@@ -21,7 +21,7 @@ extension GrafanaWidgetGraph {
 
 @MainActor
 enum GrafanaViewerWidget {
-    private static let log = Logger(subsystem: "eu.dwegmann.Kurvenlabor", category: "Widget")
+    private static let log = Logger(subsystem: "eu.dwegmann.Panelion", category: "Widget")
     private static let renderingVersion = GrafanaWidgetSnapshot.transparentRenderingVersion + 8
 
     static func publish(_ catalog: GrafanaWidgetCatalog) throws {
@@ -117,7 +117,7 @@ enum GrafanaViewerWidget {
             let frames = snapshot.measurements.frames
             guard !frames.isEmpty else { return nil }
             let time = GrafanaLiveTime.displayRange(snapshot.dates)
-            let values = GrafanaValueView(panel: panel, frames: frames, time: time, live: true)
+            let values = GrafanaValueView(panel: panel, frames: frames, time: time)
             let content = values.widgetContent(barLimit: size.barLimit, statGrid: size.statGrid, compact: size == .small)
             return try imageData(for: content, size: size.plotSize, graphID: graphID)
         }
@@ -130,17 +130,14 @@ enum GrafanaViewerWidget {
                                 size: GrafanaWidgetSize) async -> TrendDrawing? {
         let plotSize = size.plotSize
         if panel.type == "barchart" {
-            return GrafanaBarView(panel: panel, frames: frames, native: true).widgetDrawing(size: plotSize)
+            return GrafanaBarView(panel: panel, frames: frames).widgetDrawing(size: plotSize)
         }
         guard let trend, trend.series.contains(where: { !$0.points.isEmpty }) else { return nil }
         let layout = GrafanaDrawingLayout(size: plotSize, model: trend, displayScale: 1.5, compact: size == .small)
         guard let plot = await GrafanaTrendShapeWorker.shared.completePlot(in: layout, series: trend.series,
-                                                                          form: .original, axes: layout.axisMarks(),
+                                                                          axes: layout.axisMarks(),
                                                                           panelID: panel.id) else { return nil }
         var drawing = TrendDrawing(size: plotSize)
-        drawing.backdrop = GrafanaTheme.panelInk
-        drawing.labelInk = GrafanaTheme.labelInk
-        drawing.labelFont = .grafana
         drawing.plot = plot
         return drawing
     }

@@ -1,10 +1,11 @@
-import Charts
 #if canImport(UIKit)
 import UIKit
 #endif
 import SwiftUI
 
 enum GrafanaTheme {
+    static let warning = ChartInk(rawValue: "#FFBD73").color
+    static let error = Color(red: 1, green: 0.47, blue: 0.51)
     static let canvas = Color(red: 0.067, green: 0.071, blue: 0.090)
     static let panelInk = ChartInk(rawValue: "#181B1F")
     static let panel = panelInk.color
@@ -85,12 +86,9 @@ struct GrafanaPanelCard: View {
     let panel: GrafanaPanel
     let frames: [GrafanaFrame]
     let time: GrafanaTimeRange?
-    let loadData: (() -> Void)?
-    let openOriginal: (() -> Void)?
-    var liveStatus: GrafanaLivePanelStatus? = nil
+    let liveStatus: GrafanaLivePanelStatus
     var timeZone: String? = nil
     var dashboardRange: GrafanaTimeRange? = nil
-    var allowsComparison = true
     var dataRevision: UUID? = nil
     var cachedAt: Date? = nil
     var cacheIssue: String? = nil
@@ -99,13 +97,12 @@ struct GrafanaPanelCard: View {
     var toggleWidgetStar: (() -> Void)? = nil
     var openFullScreen: (() -> Void)? = nil
     var retry: (() -> Void)? = nil
-    @State private var comparison: GrafanaComparisonRequest?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: liveStatus == nil ? 7 : 0) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 5) {
                 Text(panel.title.isEmpty ? (panel.isText ? "" : panel.type) : panel.title)
-                    .font(.system(size: 14, weight: liveStatus == nil ? .semibold : .medium))
+                    .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(GrafanaTheme.label)
                     .lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
@@ -125,7 +122,7 @@ struct GrafanaPanelCard: View {
                     let stamp = cachedAt.formatted(.dateTime.day().month(.twoDigits).hour().minute())
                     Label("Stand \(stamp)", systemImage: "clock")
                         .font(.caption2)
-                        .foregroundStyle(retry == nil ? GrafanaTheme.subdued : LabColor.amber)
+                        .foregroundStyle(retry == nil ? GrafanaTheme.subdued : GrafanaTheme.warning)
                         .lineLimit(1)
                         .accessibilityLabel("Gespeicherter Datenstand \(stamp)")
                         .accessibilityHint(cacheIssue ?? "")
@@ -134,7 +131,7 @@ struct GrafanaPanelCard: View {
                     Button(action: retry) {
                         Image(systemName: "arrow.clockwise.circle.fill")
                             .font(.system(size: 17))
-                            .foregroundStyle(LabColor.amber)
+                            .foregroundStyle(GrafanaTheme.warning)
                             .frame(width: 30, height: 24)
                             .contentShape(Rectangle())
                     }
@@ -144,11 +141,11 @@ struct GrafanaPanelCard: View {
                     .accessibilityIdentifier("grafana-panel-retry-\(panel.id ?? 0)")
                 } else if let cacheIssue {
                     Image(systemName: "exclamationmark.triangle")
-                        .foregroundStyle(LabColor.amber)
+                        .foregroundStyle(GrafanaTheme.warning)
                         .accessibilityLabel(cacheIssue)
-                } else if let liveStatus, case .partial = liveStatus {
+                } else if case .partial = liveStatus {
                     Image(systemName: "exclamationmark.triangle")
-                        .foregroundStyle(LabColor.amber)
+                        .foregroundStyle(GrafanaTheme.warning)
                         .accessibilityLabel("Ein Teil der Abfragen konnte nicht geladen werden")
                 }
                 if let toggleWidgetStar {
@@ -175,43 +172,8 @@ struct GrafanaPanelCard: View {
                     .accessibilityLabel("Vollbild für \(panel.title)")
                     .accessibilityIdentifier("grafana-fullscreen-\(panel.id ?? 0)")
                 }
-                if allowsComparison, ["timeseries", "graph"].contains(panel.type), !frames.isEmpty {
-                    Button {
-                        let series = GrafanaSeries.read(frames, panel: panel)
-                        comparison = GrafanaComparisonRequest(model: GrafanaTrendData(series: series, frames: frames, time: time,
-                                                                                     timeZone: timeZone, usesDashboardOptions: liveStatus != nil))
-                    } label: {
-                        if liveStatus == nil {
-                            Label("Vergleichen", systemImage: "rectangle.split.2x1")
-                        } else {
-                            Image(systemName: "rectangle.split.2x1")
-                        }
-                    }
-                    .buttonStyle(.borderless)
-                    .font(.system(size: 12, weight: .semibold))
-                    .accessibilityLabel("Darstellungen für \(panel.title) vergleichen")
-                    .accessibilityIdentifier("grafana-compare-\(panel.id ?? 0)")
-                }
-                if !panel.isText, loadData != nil || openOriginal != nil {
-                    Menu {
-                        if let loadData {
-                            Button("Panel-Daten-JSON laden", systemImage: "square.and.arrow.down", action: loadData)
-                        }
-                        if let openOriginal {
-                            Button("Originalpanel öffnen", systemImage: "arrow.up.right.square", action: openOriginal)
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis")
-                            .font(.system(size: 13, weight: .semibold))
-                            .frame(width: 30, height: 24)
-                            .contentShape(Rectangle())
-                    }
-                    .menuStyle(.borderlessButton)
-                    .fixedSize()
-                    .accessibilityLabel("Aktionen für \(panel.title)")
-                }
             }
-            .frame(height: liveStatus == nil ? nil : 24)
+            .frame(height: 24)
 
             if let openFullScreen {
                 panelContent
@@ -221,8 +183,7 @@ struct GrafanaPanelCard: View {
                 panelContent
             }
         }
-        .padding(.horizontal, liveStatus == nil ? 10 : 8)
-        .padding(.vertical, liveStatus == nil ? 7 : 8)
+        .padding(8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(GrafanaTheme.panel, in: RoundedRectangle(cornerRadius: 8))
         .overlay {
@@ -231,11 +192,6 @@ struct GrafanaPanelCard: View {
                 .allowsHitTesting(false)
         }
         .clipped()
-        #if os(iOS)
-        .fullScreenCover(item: $comparison, content: comparisonView)
-        #else
-        .sheet(item: $comparison, content: comparisonView)
-        #endif
     }
 
     private var panelContent: some View {
@@ -243,17 +199,13 @@ struct GrafanaPanelCard: View {
             if panel.isText {
                 textContent
             } else if !panel.isSupported {
-                message("Paneltyp „\(panel.type)“", action: openOriginal, title: "Original öffnen")
-            } else if let liveStatus, case .loading = liveStatus {
+                message("Paneltyp „\(panel.type)“")
+            } else if case .loading = liveStatus {
                 ProgressView().accessibilityLabel("Messwerte werden geladen")
-            } else if let liveStatus, case .failed(let reason) = liveStatus {
+            } else if case .failed(let reason) = liveStatus {
                 message(reason)
             } else if frames.isEmpty {
-                message(
-                    liveStatus == nil ? "Keine Messwerte im Export" : "Keine Messwerte im Zeitraum",
-                    action: loadData,
-                    title: "Panel-Daten laden"
-                )
+                message("Keine Messwerte im Zeitraum")
             } else {
                 visualization
             }
@@ -261,27 +213,22 @@ struct GrafanaPanelCard: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func comparisonView(_ request: GrafanaComparisonRequest) -> some View {
-        GrafanaTrendComparison(panel: panel, model: request.model, time: time, live: liveStatus != nil) { comparison = nil }
-            .preferredColorScheme(.dark)
-    }
-
     @ViewBuilder private var visualization: some View {
         switch panel.type {
         case "timeseries", "graph":
             let model = preparedTrend ?? GrafanaTrendData.prepare(panel: panel, frames: frames, time: time,
-                                                                 timeZone: timeZone, usesDashboardOptions: liveStatus != nil)
+                                                                 timeZone: timeZone, usesDashboardOptions: true)
             if model.series.isEmpty {
                 message("Keine numerische Zeitreihe vorhanden")
             } else {
                 GrafanaTrendView(model: model, panel: panel,
-                                 renderer: liveStatus == nil ? .swiftCharts : .coreAnimation, dataRevision: dataRevision,
+                                 dataRevision: dataRevision,
                                  preparesShapesInBackground: preparedTrend != nil)
             }
         case "barchart":
-            GrafanaBarView(panel: panel, frames: frames, native: liveStatus != nil)
+            GrafanaBarView(panel: panel, frames: frames)
         case "stat", "gauge", "bargauge":
-            GrafanaValueView(panel: panel, frames: frames, time: time, live: liveStatus != nil)
+            GrafanaValueView(panel: panel, frames: frames, time: time)
         case "table":
             GrafanaTableView(panel: panel, frames: frames)
         case "state-timeline":
@@ -306,14 +253,11 @@ struct GrafanaPanelCard: View {
         }
     }
 
-    private func message(_ description: String, action: (() -> Void)? = nil, title: String = "") -> some View {
-        VStack(spacing: 4) {
-            Text(description).font(.system(size: 11)).foregroundStyle(GrafanaTheme.subdued)
-            if let action {
-                Button(title, action: action).buttonStyle(.borderless).font(.system(size: 11))
-            }
-        }
-        .multilineTextAlignment(.center)
+    private func message(_ description: String) -> some View {
+        Text(description)
+            .font(.system(size: 11))
+            .foregroundStyle(GrafanaTheme.subdued)
+            .multilineTextAlignment(.center)
     }
 }
 
@@ -374,7 +318,7 @@ struct GrafanaSeries: Identifiable {
         // Ziel-Sichtbarkeiten in Punkten: uPlot-Werte sind Backing-Store-Pixel.
         let onTarget = CGFloat(configured.count == 2 ? configured[0] : 5) / scale
         let offTarget = CGFloat(configured.count == 2 ? configured[1] : 5) / scale
-        // Swift Charts zeichnet LineMark-Linien mit runden Enden: jeder Strich
+        // Bei runden Linienenden wirkt jeder Strich
         // erscheint um lineWidth länger, die Lücke um genauso viel kürzer.
         // Kompensation, damit das sichtbare Muster dem Web entspricht.
         let lw = style.lineWidth
@@ -392,15 +336,6 @@ struct GrafanaSeries: Identifiable {
 
     func point(at date: Date) -> GrafanaPoint? {
         points.first { $0.time == date }
-    }
-
-    var interpolation: InterpolationMethod {
-        switch interpolationName {
-        case "smooth": .monotone
-        case "stepBefore": .stepStart
-        case "stepAfter": .stepEnd
-        default: .linear
-        }
     }
 
     static func read(_ frames: [GrafanaFrame], panel: GrafanaPanel) -> [GrafanaSeries] {
@@ -542,10 +477,6 @@ private struct GrafanaLegendFlow: Layout {
 private struct GrafanaTrendView: View {
     let model: GrafanaTrendData
     let panel: GrafanaPanel
-    var renderer: TrendRenderer = .swiftCharts
-    var form: GrafanaTrendForm = .original
-    var focusID: Int?
-    var sharedCursor: Binding<TrendCursorState>?
     var dataRevision: UUID?
     var preparesShapesInBackground = false
     @Environment(\.displayScale) private var displayScale
@@ -562,7 +493,6 @@ private struct GrafanaTrendView: View {
 
     private struct PlotKey: Equatable {
         let size: CGSize
-        let form: GrafanaTrendForm
         let focusID: Int?
         let revision: UUID?
         let displayScale: CGFloat
@@ -573,10 +503,10 @@ private struct GrafanaTrendView: View {
         let marks: DrawingMarks
     }
 
-    private var cursor: Binding<TrendCursorState> { sharedCursor ?? $localCursor }
+    private var cursor: Binding<TrendCursorState> { $localCursor }
     private var selection: Date? { model.time(at: cursor.wrappedValue.visibleHour) }
     private var isolatedLine: GrafanaSeries? { model.series.first { $0.legendKey == isolation?.key } }
-    private var visibleID: Int? { focusID ?? isolatedLine?.id }
+    private var visibleID: Int? { isolatedLine?.id }
     private var series: [GrafanaSeries] { visibleID.map { id in model.series.filter { $0.id == id } } ?? model.series }
     private var chartModel: GrafanaTrendData {
         guard let isolation, let isolatedLine else { return model }
@@ -591,7 +521,7 @@ private struct GrafanaTrendView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if sharedCursor != nil || legendOptions["showLegend"] as? Bool == false {
+        if legendOptions["showLegend"] as? Bool == false {
             chart
         } else if legendOptions.string("placement") == "right" {
             GeometryReader { geometry in
@@ -623,7 +553,7 @@ private struct GrafanaTrendView: View {
     private var preferredRightLegendWidth: CGFloat {
         if let configured = legendOptions.number("width"), configured > 0 { return configured }
         let nameWidth = model.series.filter { $0.style.showsInLegend }
-            .map { DrawingLabelFont.grafana.width(of: $0.name) }.max() ?? 0
+            .map { DrawingLabelFont.width(of: $0.name) }.max() ?? 0
         let columnWidth = CGFloat(legendCalculations.count) * 70
         let padding: CGFloat = legendOptions.string("displayMode") == "table" ? 48 : 40
         return max(120, ceil(nameWidth) + columnWidth + padding)
@@ -838,90 +768,18 @@ private struct GrafanaTrendView: View {
         }
     }
 
-    @ViewBuilder private var chart: some View {
-        if renderer == .swiftCharts {
-            swiftChart
-        } else {
-            drawnChart
-        }
-    }
-
-    private var swiftChart: some View {
-        let model = chartModel
-        let style = model.axisStyle
-        return Chart {
-            ForEach(series) { line in
-                ForEach(line.points) { point in
-                    marks(line, point: point)
-                }
-            }
-            ForEach(Array(model.thresholds.enumerated()), id: \.offset) { _, step in
-                RuleMark(y: .value("Schwelle", step.value))
-                    .foregroundStyle(step.ink.color.opacity(0.65))
-                    .lineStyle(StrokeStyle(lineWidth: 1, dash: step.dash))
-            }
-            if let selection {
-                RuleMark(x: .value("Auswahl", selection))
-                    .foregroundStyle(GrafanaTheme.subdued)
-                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                ForEach(series) { line in
-                    if let point = line.point(at: selection) {
-                        PointMark(x: .value("Zeit", point.time), y: .value("Wert", point.value))
-                            .foregroundStyle(line.color).symbolSize(28)
-                    }
-                }
-            }
-        }
-        .chartLegend(.hidden)
-        .chartXScale(domain: model.xDomain)
-        .chartYScale(domain: model.yDomain)
-        .chartYAxis {
-            if model.showsYAxis {
-                AxisMarks(position: model.rightAxis ? .trailing : .leading, values: model.yTicks) { mark in
-                    AxisGridLine().foregroundStyle(GrafanaTheme.grid)
-                    if let number = mark.as(Double.self), let style {
-                        AxisValueLabel { Text(style.label(.number(number))).font(.system(size: 9)).foregroundStyle(GrafanaTheme.subdued) }
-                    }
-                }
-            }
-        }
-        .chartXAxis {
-            AxisMarks(values: model.xTicks) { tick in
-                AxisGridLine().foregroundStyle(GrafanaTheme.grid)
-                if let date = tick.as(Date.self) {
-                    AxisValueLabel {
-                        Text(model.axisLabel(at: date))
-                            .font(.system(size: 9))
-                            .foregroundStyle(GrafanaTheme.subdued)
-                    }
-                }
-            }
-        }
-        .chartOverlay { proxy in
-            GeometryReader { geometry in
-                if let anchor = proxy.plotFrame {
-                    let frame = geometry[anchor]
-                    interaction(frame: frame, cursorX: selection.flatMap { proxy.position(forX: $0) }.map { $0 + frame.minX }) { point in
-                        guard let date = proxy.value(atX: point.x, as: Date.self) else { return nil }
-                        return model.nearestIndex(to: date)
-                    }
-                }
-            }
-        }
-    }
-
-    private var drawnChart: some View {
+    private var chart: some View {
         GeometryReader { geometry in
             let layout = GrafanaRenderSignposts.measure("Chart layout", panelID: panel.id) {
                 GrafanaDrawingLayout(size: geometry.size, model: chartModel, displayScale: displayScale)
             }
-            let key = PlotKey(size: geometry.size, form: form, focusID: visibleID, revision: dataRevision, displayScale: displayScale)
+            let key = PlotKey(size: geometry.size, focusID: visibleID, revision: dataRevision, displayScale: displayScale)
             let plot = cachedPlot?.key == key ? cachedPlot?.marks : nil
             let marks = plot ?? initialPlot(in: layout)
             let drawing = drawing(in: layout, plot: marks)
             let cursorX: CGFloat? = selection.map { CGFloat(layout.x($0)) }
             ZStack(alignment: .topLeading) {
-                TrendDrawingSurface(renderer: renderer, drawing: drawing, panelID: panel.id)
+                TrendDrawingSurface(renderer: .coreAnimation, drawing: drawing, panelID: panel.id)
                     .allowsHitTesting(false)
                 interaction(frame: layout.plot, cursorX: cursorX, reportsBounds: !preparesShapesInBackground || plot != nil,
                             indexAt: layout.index(at:))
@@ -930,7 +788,7 @@ private struct GrafanaTrendView: View {
                 guard cachedPlot?.key != key, !Task.isCancelled else { return }
                 if preparesShapesInBackground {
                     let result = await GrafanaTrendShapeWorker.shared.completePlot(
-                        in: layout, series: series, form: form, axes: marks, panelID: panel.id)
+                        in: layout, series: series, axes: marks, panelID: panel.id)
                     guard let result, !Task.isCancelled else { return }
                     cachedPlot = CachedPlot(key: key, marks: result)
                 } else {
@@ -938,7 +796,7 @@ private struct GrafanaTrendView: View {
                 }
             }
         }
-        .accessibilityLabel("\(panel.title), \(renderer.title), \(form.title)")
+        .accessibilityLabel("\(panel.title), Zeitreihe")
         .accessibilityValue(selection.map { model.label(at: $0) } ?? "Keine Zeit ausgewählt")
         .accessibilityAdjustableAction { direction in
             guard !model.times.isEmpty else { return }
@@ -956,17 +814,14 @@ private struct GrafanaTrendView: View {
     private func initialPlot(in layout: GrafanaDrawingLayout) -> DrawingMarks {
         if preparesShapesInBackground { return layout.axisMarks() }
         return GrafanaRenderSignposts.measure("Build chart shapes", panelID: panel.id) {
-            layout.plotMarks(series: series, form: form)
+            layout.plotMarks(series: series)
         }
     }
 
     private func drawing(in layout: GrafanaDrawingLayout, plot: DrawingMarks) -> TrendDrawing {
         var result = TrendDrawing(size: layout.size)
-        result.backdrop = GrafanaTheme.panelInk
-        result.labelInk = GrafanaTheme.labelInk
-        result.labelFont = .grafana
         result.plot = plot
-        result.cursor = layout.cursorMarks(series: series, selection: selection, form: form)
+        result.cursor = layout.cursorMarks(series: series, selection: selection)
         return result
     }
 
@@ -979,7 +834,7 @@ private struct GrafanaTrendView: View {
             .modifier(TrendPlotInteraction(cursor: cursor, hourAt: indexAt, allowsDragging: false))
             .position(x: frame.midX, y: frame.midY)
 
-        if let selection, let cursorX, sharedCursor != nil || panel.options.object("tooltip").string("mode") != "none" {
+        if let selection, let cursorX, panel.options.object("tooltip").string("mode") != "none" {
             let width = min(228, max(1, frame.width * 0.72))
             let right = cursorX + 10
             let left = cursorX - width - 10
@@ -992,41 +847,6 @@ private struct GrafanaTrendView: View {
                 .frame(width: width)
                 .offset(x: x, y: frame.minY + 5)
                 .allowsHitTesting(cursor.wrappedValue.pinnedHour != nil && !cursor.wrappedValue.isPreviewing)
-        }
-    }
-
-    @ChartContentBuilder
-    private func marks(_ line: GrafanaSeries, point: GrafanaPoint) -> some ChartContent {
-        let group = "\(line.id)-\(point.segment)"
-        if form.drawsBars(in: line) {
-            if let bounds = model.bar(for: point, in: line) {
-                RectangleMark(
-                    xStart: .value("Ab", bounds.time.lowerBound), xEnd: .value("Bis", bounds.time.upperBound),
-                    yStart: .value("Basis", bounds.value.lowerBound), yEnd: .value("Wert", bounds.value.upperBound)
-                )
-                .foregroundStyle(line.color.opacity(line.style.opacity > 0 ? line.style.opacity : 0.85))
-            }
-        } else {
-            let opacity = form.fillOpacity(in: line)
-            if opacity > 0, form.drawsLine(in: line) {
-                AreaMark(x: .value("Zeit", point.time), yStart: .value("Basis", model.yDomain.lowerBound),
-                         yEnd: .value("Wert", point.value), series: .value("Reihe", group))
-                    .interpolationMethod(line.interpolation)
-                    .foregroundStyle(line.color.opacity(opacity))
-            }
-            if form.drawsLine(in: line) {
-                LineMark(x: .value("Zeit", point.time), y: .value("Wert", point.value), series: .value("Reihe", group))
-                    .interpolationMethod(line.interpolation)
-                    .foregroundStyle(line.color)
-                    // lineCap .butt wie Canvas/uPlot: runde Enden würden bei
-                    // gestrichelten Linien jeden Strich um lineWidth verlängern.
-                    .lineStyle(StrokeStyle(lineWidth: line.style.lineWidth, lineCap: .butt, lineJoin: .round, dash: line.dashes))
-            }
-            if form.drawsDots(in: line) {
-                PointMark(x: .value("Zeit", point.time), y: .value("Wert", point.value))
-                    .foregroundStyle(line.color)
-                    .symbolSize(line.dotRadius * line.dotRadius * .pi)
-            }
         }
     }
 
@@ -1103,166 +923,9 @@ private struct GrafanaTrendTooltip: View {
     }
 }
 
-private struct GrafanaComparisonRequest: Identifiable {
-    let id = UUID()
-    let model: GrafanaTrendData
-}
-
-private struct GrafanaTrendComparison: View {
-    let panel: GrafanaPanel
-    let model: GrafanaTrendData
-    let time: GrafanaTimeRange?
-    let live: Bool
-    let close: () -> Void
-
-    @State private var leftRenderer: TrendRenderer = .swiftCharts
-    @State private var rightRenderer: TrendRenderer = .webSVG
-    @State private var leftForm: GrafanaTrendForm = .original
-    @State private var rightForm: GrafanaTrendForm = .areas
-    @State private var focusID: Int?
-    @State private var cursor = TrendCursorState()
-
-    var body: some View {
-        GeometryReader { geometry in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    header
-                    if model.series.isEmpty {
-                        ContentUnavailableView("Keine numerische Zeitreihe vorhanden", systemImage: "chart.xyaxis.line")
-                    } else {
-                        let columns = geometry.size.width >= 715 ? 2 : 1
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
-                            card("A", renderer: $leftRenderer, form: $leftForm)
-                            card("B", renderer: $rightRenderer, form: $rightForm)
-                        }
-                        legend
-                    }
-                }
-                .frame(maxWidth: 1400)
-                .padding(17)
-                .frame(maxWidth: .infinity)
-            }
-        }
-        .background(GrafanaTheme.canvas)
-        .foregroundStyle(.white)
-        .tint(GrafanaTheme.accent)
-        #if os(macOS)
-        .frame(minWidth: 760, idealWidth: 1080, minHeight: 540, idealHeight: 700)
-        #endif
-    }
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Button("Zurück zum Dashboard", systemImage: "chevron.left", action: close)
-                    .buttonStyle(.borderless)
-                    .accessibilityIdentifier("grafana-compare-close")
-                Spacer()
-                if model.series.count > 1 {
-                    Menu {
-                        Picker("Sichtbare Messreihe", selection: $focusID) {
-                            Text("Alle Reihen").tag(nil as Int?)
-                            ForEach(model.series) { line in Text(line.name).tag(Optional(line.id)) }
-                        }
-                    } label: {
-                        Label(focusID.flatMap { id in model.series.first { $0.id == id }?.name } ?? "Alle Reihen",
-                              systemImage: "line.3.horizontal.decrease")
-                            .lineLimit(1)
-                    }
-                    .accessibilityIdentifier("grafana-compare-series")
-                }
-            }
-            .font(.system(size: 13, weight: .semibold))
-            Text(panel.title)
-                .font(.system(size: 27, weight: .semibold))
-                .accessibilityAddTraits(.isHeader)
-            if let time {
-                Text(time.label).font(.system(size: 12, design: .monospaced)).foregroundStyle(GrafanaTheme.subdued)
-            }
-        }
-    }
-
-    private func card(_ slot: String, renderer: Binding<TrendRenderer>, form: Binding<GrafanaTrendForm>) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Ansicht \(slot)")
-                .font(.system(size: 14, weight: .semibold))
-            HStack(spacing: 8) {
-                if !live {
-                    Menu {
-                        Picker("Zeichenverfahren", selection: renderer) {
-                            ForEach(TrendRenderer.allCases) { method in Text(method.title).tag(method) }
-                        }
-                    } label: {
-                        comparisonMenuLabel(renderer.wrappedValue.title)
-                    }
-                    .accessibilityLabel("Zeichenverfahren für Ansicht \(slot)")
-                    .accessibilityValue(renderer.wrappedValue.title)
-                    .accessibilityIdentifier("grafana-compare-renderer-\(slot)")
-                }
-
-                Menu {
-                    Picker("Diagrammform", selection: form) {
-                        ForEach(GrafanaTrendForm.allCases) { shape in Text(shape.title).tag(shape) }
-                    }
-                } label: {
-                    comparisonMenuLabel(form.wrappedValue.title)
-                }
-                .accessibilityLabel("Diagrammform für Ansicht \(slot)")
-                .accessibilityValue(form.wrappedValue.title)
-                .accessibilityIdentifier("grafana-compare-form-\(slot)")
-            }
-            .font(.system(size: 12, weight: .semibold))
-            GrafanaTrendView(model: model, panel: panel, renderer: live ? .coreAnimation : renderer.wrappedValue, form: form.wrappedValue,
-                             focusID: focusID, sharedCursor: $cursor)
-                .frame(height: 285)
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(GrafanaTheme.panel, in: RoundedRectangle(cornerRadius: 5))
-        .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(GrafanaTheme.border).allowsHitTesting(false) }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Ansicht \(slot)")
-    }
-
-    private func comparisonMenuLabel(_ title: String) -> some View {
-        HStack(spacing: 5) {
-            Text(title).lineLimit(1)
-            Image(systemName: "chevron.down")
-                .font(.system(size: 8, weight: .semibold))
-                .accessibilityHidden(true)
-        }
-        .padding(.horizontal, 8)
-        .frame(minHeight: 34)
-        .background(GrafanaTheme.canvas, in: RoundedRectangle(cornerRadius: 5))
-        .overlay {
-            RoundedRectangle(cornerRadius: 5)
-                .strokeBorder(GrafanaTheme.border)
-                .allowsHitTesting(false)
-        }
-    }
-
-    private var legend: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 12) {
-                ForEach(model.series.filter { focusID == nil || focusID == $0.id }) { line in
-                    Label {
-                        Text(line.name)
-                    } icon: {
-                        RoundedRectangle(cornerRadius: 1).fill(line.color).frame(width: 11, height: 3)
-                    }
-                }
-            }
-            .font(.system(size: 11))
-            .foregroundStyle(GrafanaTheme.subdued)
-        }
-        .scrollIndicators(.visible)
-    }
-}
-
 private struct GrafanaBarPoint: Identifiable {
     let id: Int
     let key: GrafanaSeries.LegendKey
-    let chartKey: String
     let category: String
     let date: Date?
     let name: String
@@ -1275,60 +938,17 @@ private struct GrafanaBarPoint: Identifiable {
 struct GrafanaBarView: View {
     let panel: GrafanaPanel
     let frames: [GrafanaFrame]
-    let native: Bool
     @State private var isolatedSeries: GrafanaSeries.LegendKey?
 
     var body: some View {
         let points = GrafanaRenderSignposts.measure("Read bars", panelID: panel.id) { values() }
-        if native {
-            nativeChart(points)
-        } else {
-            swiftChart(points)
-        }
+        nativeChart(points)
     }
 
     func widgetDrawing(size: CGSize) -> TrendDrawing? {
         let points = values()
         guard !points.isEmpty else { return nil }
         return barDrawing(points, categoriesFrom: points, size: size)
-    }
-
-    private func swiftChart(_ points: [GrafanaBarPoint]) -> some View {
-        let mode = panel.options.string("stacking")
-        let horizontal = panel.options.string("orientation") == "horizontal"
-        let stacking: MarkStackingMethod = mode == "percent" || mode == "100%" ? .normalized : .standard
-        return Chart(points) { point in
-            if horizontal {
-                if mode == "normal" || mode == "percent" || mode == "100%" {
-                    BarMark(x: .value("Wert", point.value), y: .value("Kategorie", point.category), stacking: stacking)
-                        .foregroundStyle(point.color)
-                } else {
-                    BarMark(x: .value("Wert", point.value), y: .value("Kategorie", point.category))
-                        .position(by: .value("Reihe", point.chartKey))
-                        .foregroundStyle(point.color)
-                }
-            } else if mode == "normal" || mode == "percent" || mode == "100%" {
-                BarMark(x: .value("Kategorie", point.category), y: .value("Wert", point.value), stacking: stacking)
-                    .foregroundStyle(point.color)
-            } else {
-                BarMark(x: .value("Kategorie", point.category), y: .value("Wert", point.value))
-                    .position(by: .value("Reihe", point.chartKey))
-                    .foregroundStyle(point.color)
-            }
-        }
-        .chartLegend(.hidden)
-        .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 6)) {
-                AxisGridLine().foregroundStyle(GrafanaTheme.grid)
-                AxisValueLabel().font(.system(size: 9))
-            }
-        }
-        .chartYAxis {
-            AxisMarks(position: .leading) {
-                AxisGridLine().foregroundStyle(GrafanaTheme.grid)
-                AxisValueLabel().font(.system(size: 9))
-            }
-        }
     }
 
     private func nativeChart(_ points: [GrafanaBarPoint]) -> some View {
@@ -1412,9 +1032,6 @@ struct GrafanaBarView: View {
     private func barDrawing(_ points: [GrafanaBarPoint], categoriesFrom allPoints: [GrafanaBarPoint],
                             size: CGSize) -> TrendDrawing {
         var drawing = TrendDrawing(size: size)
-        drawing.backdrop = GrafanaTheme.panelInk
-        drawing.labelInk = GrafanaTheme.labelInk
-        drawing.labelFont = .grafana
         guard !points.isEmpty else { return drawing }
 
         let style = GrafanaFieldStyle(config: panel.fieldConfig.object("defaults"))
@@ -1493,7 +1110,7 @@ struct GrafanaBarView: View {
                     let categoryCell = categories.map { frame.cell($0, at: index) }
                     let date = categories?.type == "time" ? categoryCell?.date : nil
                     let category = date?.formatted(.dateTime.month().day()) ?? categoryCell?.key ?? String(index + 1)
-                    result.append(.init(id: result.count, key: key, chartKey: "\(frameIndex)-\(fieldIndex)", category: category,
+                    result.append(.init(id: result.count, key: key, category: category,
                                         date: date, name: name, value: value, ink: ink))
                 }
             }
@@ -1677,10 +1294,10 @@ private struct GrafanaRadialGauge: View {
         let width = max(1, radius * (2 - 1.0 / 7) - barWidth)
         let scale = pow(radius, 0.86)
         let valueSize = max(1, textOptions.number("valueSize") ??
-                            min(0.82 * scale / 1.21, 12 * width / max(1, DrawingLabelFont.grafana.width(of: value))))
+                            min(0.82 * scale / 1.21, 12 * width / max(1, DrawingLabelFont.width(of: value))))
         let nameHeight = showsValue ? 0.45 * scale : radius / 4
         let nameSize = max(10, textOptions.number("titleSize") ??
-                           min(nameHeight / 1.21, 12 * width / max(1, DrawingLabelFont.grafana.width(of: name))))
+                           min(nameHeight / 1.21, 12 * width / max(1, DrawingLabelFont.width(of: name))))
         let valueLine = valueSize * 1.21
         let nameLine = nameSize * 1.21
         let valueCenter = center.y - (showsName ? nameLine * 0.3 : 0)
@@ -1717,7 +1334,6 @@ struct GrafanaValueView: View {
     let panel: GrafanaPanel
     let frames: [GrafanaFrame]
     let time: GrafanaTimeRange?
-    let live: Bool
 
     var body: some View {
         let values = GrafanaRenderSignposts.measure("Reduce panel values", panelID: panel.id) { reducedValues() }
@@ -1807,7 +1423,7 @@ struct GrafanaValueView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                     .background {
-                        if live && panel.options.string("graphMode") == "area" && metric.sparkline.count > 1 {
+                        if panel.options.string("graphMode") == "area" && metric.sparkline.count > 1 {
                             GeometryReader { geometry in
                                 TrendDrawingSurface(renderer: widget ? .nativeCanvas : .coreAnimation,
                                                     drawing: sparkline(metric, size: geometry.size, sharedRange: single ? nil : metric.range))
@@ -1974,7 +1590,7 @@ struct GrafanaValueView: View {
         let options = panel.options.object("text")
         let colorMode = panel.options.string("colorMode") ?? ""
         let usesWhite = colorMode == "none" || (!widget && ["background", "background_solid"].contains(colorMode))
-        let showsName = mode != "value" && (!live || mode != "auto" || !single || panel.title.isEmpty || metric.style.config.string("displayName") != nil)
+        let showsName = mode != "value" && (mode != "auto" || !single || panel.title.isEmpty || metric.style.config.string("displayName") != nil)
         return VStack(alignment: !single && !widget ? .leading : .center, spacing: 4) {
             if showsName && !single && !widget {
                 Text(metric.style.name(for: metric.field))
@@ -1983,8 +1599,8 @@ struct GrafanaValueView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .lineLimit(2)
             }
-            if !live || (mode != "name" && mode != "none") {
-                let label = live && !widget ? (metric.cell.number.map { metric.style.chartLabel($0) } ?? metric.style.label(metric.cell)) : metric.style.label(metric.cell)
+            if mode != "name" && mode != "none" {
+                let label = !widget ? (metric.cell.number.map { metric.style.chartLabel($0) } ?? metric.style.label(metric.cell)) : metric.style.label(metric.cell)
                 let parts = label.split(separator: " ", maxSplits: 1).map(String.init)
                 let separateUnit = !widget && parts.count == 2 && metric.cell.number != nil
                 let separatePercent = !widget && label.hasSuffix("%")
@@ -2002,7 +1618,7 @@ struct GrafanaValueView: View {
                     .minimumScaleFactor(0.38)
                     .foregroundStyle(usesWhite ? (colorMode == "none" ? GrafanaTheme.label : .white) : metric.color)
             }
-            if showsName && (single || widget) && (!live || mode != "none") {
+            if showsName && (single || widget) && mode != "none" {
                 Text(metric.style.name(for: metric.field))
                     .font(.system(size: max(8, min(48, options.number("titleSize") ?? 10))))
                     .foregroundStyle(GrafanaTheme.subdued)
@@ -2026,7 +1642,6 @@ struct GrafanaValueView: View {
 
     private func sparkline(_ metric: GrafanaValue, size: CGSize, sharedRange: ClosedRange<Double>? = nil) -> TrendDrawing {
         var drawing = TrendDrawing(size: size)
-        drawing.backdrop = ChartInk(rawValue: "transparent")
         guard let first = metric.sparkline.first?.date, let last = metric.sparkline.last?.date else { return drawing }
         let horizontal = time?.dates ?? first...max(first, last)
         let duration = horizontal.upperBound.timeIntervalSince(horizontal.lowerBound)
@@ -2056,8 +1671,8 @@ struct GrafanaValueView: View {
     }
 
     private func range(for style: GrafanaFieldStyle, samples: [Double]) -> ClosedRange<Double> {
-        let minimum = style.min ?? (live && !["percent", "percentunit"].contains(style.unit) ? samples.min() ?? 0 : 0)
-        let maximum = style.max ?? (live && style.unit != "percent" ? (style.unit == "percentunit" ? 1 : samples.max() ?? 100) : 100)
+        let minimum = style.min ?? (!["percent", "percentunit"].contains(style.unit) ? samples.min() ?? 0 : 0)
+        let maximum = style.max ?? (style.unit != "percent" ? (style.unit == "percentunit" ? 1 : samples.max() ?? 100) : 100)
         if maximum > minimum { return minimum...maximum }
         if style.min == nil && minimum > 0 { return 0...minimum }
         return minimum...minimum
@@ -2169,7 +1784,7 @@ struct GrafanaValueView: View {
             let hue = style.mapped(cell)?.string("color") ?? (mode == "fixed" ? colorConfig.string("fixedColor") : nil)
                 ?? (mode?.hasPrefix("palette-") == true ? nil : thresholdColor)
             let ink = GrafanaTheme.ink(hue, fallback: index)
-            let sparkline: [(Date, Double?)] = live && panel.options.string("graphMode") == "area"
+            let sparkline: [(Date, Double?)] = panel.options.string("graphMode") == "area"
                 ? zip(entry.times, field.values).compactMap { time, value in time.date.map { ($0, value.number) } } : []
             return .init(id: index, field: field, style: style, cell: cell, color: ink.color, ink: ink,
                          range: bounds, sparkline: sparkline)

@@ -23,7 +23,7 @@ struct GrafanaViewerGrid<Card: View>: View {
     let card: (GrafanaPanel) -> Card
 
     var body: some View {
-        GrafanaLayoutView(layout: layout, usesDashboardGrid: true, dashboardScale: zoom.scale,
+        GrafanaLayoutView(layout: layout, dashboardScale: zoom.scale,
                           rowExpansion: rowExpansion, navigation: navigation, card: card)
             .onGeometryChange(for: Bool.self) { geometry in
                 geometry.frame(in: .scrollView(axis: .vertical)).minY >= 0
@@ -148,9 +148,7 @@ struct GrafanaViewerPanel: View {
             panel: panel,
             frames: snapshot?.measurements.frames ?? [],
             time: snapshot.map { GrafanaLiveTime.displayRange($0.dates) },
-            loadData: nil, openOriginal: nil,
             liveStatus: status, timeZone: timeZone, dashboardRange: range,
-            allowsComparison: false,
             dataRevision: current?.trend?.id ?? snapshot?.id,
             cachedAt: current?.isFromCache == true || stale ? snapshot?.fetchedAt : nil,
             cacheIssue: current?.error,

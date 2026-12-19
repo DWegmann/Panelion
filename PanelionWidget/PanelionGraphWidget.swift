@@ -13,7 +13,7 @@ struct GrafanaWidgetEntry: TimelineEntry {
 }
 
 struct GrafanaWidgetProvider: AppIntentTimelineProvider {
-    private static let log = Logger(subsystem: "eu.dwegmann.Kurvenlabor", category: "WidgetTimeline")
+    private static let log = Logger(subsystem: "eu.dwegmann.Panelion", category: "WidgetTimeline")
 
     func placeholder(in context: Context) -> GrafanaWidgetEntry {
         GrafanaWidgetEntry(date: .now, graph: nil, preview: true)

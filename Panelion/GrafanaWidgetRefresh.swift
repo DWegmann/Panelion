@@ -28,7 +28,7 @@ final class GrafanaWidgetRefreshDelegate: NSObject, UIApplicationDelegate {
 @MainActor
 enum GrafanaWidgetRefresh {
     static let activityKey = "grafanaViewer.widgetRefreshActivity"
-    private static let log = Logger(subsystem: "eu.dwegmann.Kurvenlabor", category: "WidgetRefresh")
+    private static let log = Logger(subsystem: "eu.dwegmann.Panelion", category: "WidgetRefresh")
     private static let identifier = (Bundle.main.bundleIdentifier ?? "eu.dwegmann.GrafanaViewer") + ".widget-refresh"
     private static let minimumInterval: TimeInterval = 30 * 60
     private static var refreshing = false

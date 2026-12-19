@@ -83,7 +83,7 @@ fi
 if [[ -n "${COMPARISON_APP:-}" ]]; then
     app="$COMPARISON_APP"
 else
-    cp -R Defaults.xcconfig Panelion.xcodeproj Kurvenlabor Panelion PanelionWidget "$run_dir/src/"
+    cp -R Defaults.xcconfig Panelion.xcodeproj Panelion PanelionWidget "$run_dir/src/"
     app_source="$run_dir/src/Panelion/PanelionApp.swift"
     {
         sed '/^@main$/d' Panelion/PanelionApp.swift

@@ -6,7 +6,7 @@
 
 I built Panelion to keep an eye on my Grafana® dashboards on an iPad. Open a dashboard, double-tap a chart to inspect it in full screen, or pin a panel to the Home Screen. When you return to the app, Panelion shows the last available readings while it fetches fresh data.
 
-Panelion is a native **SwiftUI and Core Animation** app for **iPadOS 17 and later**. The interface is in German. This repository includes the Xcode project, a WidgetKit extension and a separate chart lab. Panelion is an independent project with no affiliation to Grafana Labs.
+Panelion is a native **SwiftUI and Core Animation** app for **iPadOS 17 and later**. The interface is in German. This repository includes the Xcode project and a WidgetKit extension. Panelion is an independent project with no affiliation to Grafana Labs.
 
 ## Features
 
@@ -30,8 +30,6 @@ You need a Mac with Xcode and an iPad simulator or a physical iPad. There are no
 
 2. Select the **Panelion** scheme and an iPad simulator. Press **⌘R**.
 3. For a physical iPad, select your Apple development team for **Panelion** and **PanelionWidget** under **Signing & Capabilities**. Set `GRAFANA_VIEWER_BUNDLE_IDENTIFIER` to the same unique base ID in both targets, for example `com.example.Panelion` with your own prefix. Xcode derives the widget ID and shared Keychain group from it.
-
-**No server yet?** Run the **Kurvenlabor** scheme for sample charts with synthetic data. The separate lab also supports local dashboard imports. [Chart lab guide](docs/kurvenlabor.md)
 
 ## Connect to a dashboard
 
@@ -66,9 +64,8 @@ The checks cover the first dashboard selection, panel search, time ranges, dayli
 
 | Path | Contents |
 | --- | --- |
-| [Panelion/](Panelion/) | Dashboard navigation, favorites, panel cache and background refresh |
+| [Panelion/](Panelion/) | Grafana client, dashboard navigation, chart rendering, cache and background refresh |
 | [PanelionWidget/](PanelionWidget/) | WidgetKit extension, configuration and shared snapshots |
-| [Kurvenlabor/](Kurvenlabor/) | Shared Grafana client, panel rendering and the separate chart lab |
 | [docs/adr/](docs/adr/) | Design decisions on native rendering and local storage, in German |
 | [tools/](tools/) | Swift checks and simulator comparison |
 

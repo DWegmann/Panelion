@@ -406,7 +406,7 @@ private struct GrafanaViewer: View {
                 SecureField("Passwort", text: $password)
                     .textContentType(.password)
                     .accessibilityIdentifier("grafana-viewer-password")
-                if let issue { Text(issue).font(.subheadline).foregroundStyle(LabColor.coral) }
+                if let issue { Text(issue).font(.subheadline).foregroundStyle(GrafanaTheme.error) }
                 HStack {
                     Button("Anmelden", action: signIn)
                         .buttonStyle(.borderedProminent)
@@ -839,8 +839,8 @@ private struct GrafanaScrollTiming: Codable, Sendable {
     }
 
     private static let writer = DispatchQueue(label: "GrafanaScrollDiagnostics")
-    private static let log = Logger(subsystem: "eu.dwegmann.Kurvenlabor", category: "Scroll")
-    private static let signposter = OSSignposter(subsystem: "eu.dwegmann.Kurvenlabor", category: "Scroll")
+    private static let log = Logger(subsystem: "eu.dwegmann.Panelion", category: "Scroll")
+    private static let signposter = OSSignposter(subsystem: "eu.dwegmann.Panelion", category: "Scroll")
     private var link: CADisplayLink?
     private var startedAt = Date()
     private var startMediaTime = 0.0

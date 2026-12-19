@@ -11,16 +11,6 @@ enum GrafanaOrigin {
         return catalog.first?.uid
     }
 
-    static func dashboard(server: String, uid: String, panelID: Int? = nil, time: GrafanaTimeRange? = nil) -> URL? {
-        guard isDashboardUID(uid), var url = base(server) else { return nil }
-
-        let path = url.path.hasSuffix("/") ? String(url.path.dropLast()) : url.path
-        url.path = path + "/d/" + uid
-        url.queryItems = [URLQueryItem(name: "kiosk", value: nil)] + (time?.urlParameters ?? [])
-        if let panelID { url.queryItems?.append(URLQueryItem(name: "viewPanel", value: String(panelID))) }
-        return url.url
-    }
-
     static func isDashboardUID(_ uid: String) -> Bool {
         !uid.isEmpty && uid.utf8.allSatisfy {
             (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) || $0 == 45 || $0 == 95

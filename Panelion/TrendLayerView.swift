@@ -1,22 +1,13 @@
 import QuartzCore
 import SwiftUI
-#if os(iOS)
 import UIKit
-private typealias LayerViewRepresentable = UIViewRepresentable
-private typealias PlatformColor = UIColor
-#elseif os(macOS)
-import AppKit
-private typealias LayerViewRepresentable = NSViewRepresentable
-private typealias PlatformColor = NSColor
-#endif
 
-struct LayerTrendView: LayerViewRepresentable {
+struct LayerTrendView: UIViewRepresentable {
     let drawing: TrendDrawing
     var panelID: Int? = nil
 
     func makeCoordinator() -> PlotLayers { PlotLayers() }
 
-    #if os(iOS)
     func makeUIView(context: Context) -> UIView {
         let view = UIView()
         view.layer.addSublayer(context.coordinator.root)
@@ -26,19 +17,6 @@ struct LayerTrendView: LayerViewRepresentable {
     func updateUIView(_ view: UIView, context: Context) {
         context.coordinator.update(drawing, displayScale: context.environment.displayScale, panelID: panelID)
     }
-    #elseif os(macOS)
-    func makeNSView(context: Context) -> NSView {
-        let view = NSView()
-        view.wantsLayer = true
-        view.layer?.addSublayer(context.coordinator.root)
-        return view
-    }
-
-    func updateNSView(_ view: NSView, context: Context) {
-        context.coordinator.update(drawing, displayScale: context.environment.displayScale, panelID: panelID)
-    }
-    #endif
-
     @MainActor
     final class PlotLayers {
         let root = CALayer()
@@ -70,12 +48,11 @@ struct LayerTrendView: LayerViewRepresentable {
             root.frame = bounds
             plotLayer.frame = bounds
             cursorLayer.frame = bounds
-            let typographyChanged = drawing.labelFont != previous?.labelFont || drawing.labelInk != previous?.labelInk
-            if geometryChanged || scaleChanged || typographyChanged || drawing.plot != previous?.plot {
-                plotLayer.sublayers = layers(for: drawing.plot, in: bounds, displayScale: displayScale, drawing: drawing)
+            if geometryChanged || scaleChanged || drawing.plot != previous?.plot {
+                plotLayer.sublayers = layers(for: drawing.plot, in: bounds, displayScale: displayScale)
             }
-            if geometryChanged || scaleChanged || typographyChanged || drawing.cursor != previous?.cursor {
-                cursorLayer.sublayers = layers(for: drawing.cursor, in: bounds, displayScale: displayScale, drawing: drawing)
+            if geometryChanged || scaleChanged || drawing.cursor != previous?.cursor {
+                cursorLayer.sublayers = layers(for: drawing.cursor, in: bounds, displayScale: displayScale)
             }
             CATransaction.commit()
 
@@ -83,7 +60,7 @@ struct LayerTrendView: LayerViewRepresentable {
             previousDisplayScale = displayScale
         }
 
-        private func layers(for marks: DrawingMarks, in bounds: CGRect, displayScale: CGFloat, drawing: TrendDrawing) -> [CALayer] {
+        private func layers(for marks: DrawingMarks, in bounds: CGRect, displayScale: CGFloat) -> [CALayer] {
             var layers: [CALayer] = []
             var rectangles: (path: CGMutablePath, ink: ChartInk, opacity: Double, rightEdge: CGFloat)?
 
@@ -121,7 +98,7 @@ struct LayerTrendView: LayerViewRepresentable {
                     layer.frame = bounds
                     layer.opacity = Float(shape.opacity)
                     layer.fillColor = nil
-                    layer.strokeColor = PlatformColor(shape.ink.color).cgColor
+                    layer.strokeColor = UIColor(shape.ink.color).cgColor
                     layer.lineWidth = shape.width
                     layer.lineCap = .round
                     layer.lineJoin = .round
@@ -152,8 +129,8 @@ struct LayerTrendView: LayerViewRepresentable {
                 layers.append(fill(dots, ink: dotInk, opacity: 1, in: bounds))
             }
 
-            let captionColor = PlatformColor(drawing.labelInk.color)
-            let font = drawing.labelFont.native
+            let captionColor = UIColor(GrafanaTheme.label)
+            let font = DrawingLabelFont.native
             for label in marks.labels {
                 let text = NSAttributedString(string: label.text, attributes: [
                     .font: font,
@@ -197,7 +174,7 @@ struct LayerTrendView: LayerViewRepresentable {
             let layer = CAShapeLayer()
             layer.frame = bounds
             layer.opacity = Float(opacity)
-            layer.fillColor = PlatformColor(ink.color).cgColor
+            layer.fillColor = UIColor(ink.color).cgColor
             layer.path = path
             return layer
         }

@@ -10,7 +10,6 @@ struct GrafanaLayoutNavigation {
 
 struct GrafanaLayoutView<Card: View>: View {
     let layout: GrafanaLayout
-    var usesDashboardGrid = false
     var dashboardRowHeight: CGFloat = 30
     var dashboardScale: CGFloat = 1
     var rowExpansion: Binding<[String: Bool]>? = nil
@@ -26,8 +25,8 @@ struct GrafanaLayoutView<Card: View>: View {
                 ContentUnavailableView("Keine Panels in diesem Bereich", systemImage: "rectangle.dashed")
                     .grafanaScaled(by: dashboardScale)
             } else {
-                let ordered = usesDashboardGrid ? entries.sorted { ($0.y, $0.x, $0.id) < ($1.y, $1.x, $1.id) } : entries
-                GrafanaGrid(entries: ordered, usesDashboardGrid: usesDashboardGrid, dashboardRowHeight: dashboardRowHeight) {
+                let ordered = entries.sorted { ($0.y, $0.x, $0.id) < ($1.y, $1.x, $1.id) }
+                GrafanaGrid(entries: ordered, dashboardRowHeight: dashboardRowHeight) {
                     ForEach(ordered) { entry in
                         if let navigation {
                             let path = entry.path(in: groupPath)
@@ -81,7 +80,7 @@ struct GrafanaLayoutView<Card: View>: View {
                     }
                     .scrollIndicators(.hidden)
                     if let active = groups.first(where: { $0.id == activeID }) ?? groups.first {
-                        GrafanaLayoutView(layout: active.layout, usesDashboardGrid: usesDashboardGrid,
+                        GrafanaLayoutView(layout: active.layout,
                                           dashboardRowHeight: dashboardRowHeight, dashboardScale: dashboardScale,
                                           rowExpansion: rowExpansion, navigation: navigation,
                                           groupPath: active.path(in: groupPath), card: card)
@@ -90,10 +89,10 @@ struct GrafanaLayoutView<Card: View>: View {
                 }
             } else {
                 // Scale the grids and headers so the lazy stack estimates heights in scroll-view coordinates.
-                LazyVStack(alignment: .leading, spacing: (usesDashboardGrid ? 8 : 9) * dashboardScale) {
+                LazyVStack(alignment: .leading, spacing: 8 * dashboardScale) {
                     ForEach(groups) { group in
                         let path = group.path(in: groupPath)
-                        GrafanaRowView(group: group, usesDashboardGrid: usesDashboardGrid,
+                        GrafanaRowView(group: group,
                                        dashboardRowHeight: dashboardRowHeight, dashboardScale: dashboardScale,
                                        rowExpansion: rowExpansion,
                                        navigation: navigation, groupPath: path, card: card)
@@ -110,7 +109,6 @@ struct GrafanaLayoutView<Card: View>: View {
 
 private struct GrafanaRowView<Card: View>: View {
     let group: GrafanaGroup
-    let usesDashboardGrid: Bool
     let dashboardRowHeight: CGFloat
     let dashboardScale: CGFloat
     let rowExpansion: Binding<[String: Bool]>?
@@ -119,11 +117,10 @@ private struct GrafanaRowView<Card: View>: View {
     let card: (GrafanaPanel) -> Card
     @State private var localExpansion: Bool
 
-    init(group: GrafanaGroup, usesDashboardGrid: Bool, dashboardRowHeight: CGFloat, dashboardScale: CGFloat,
+    init(group: GrafanaGroup, dashboardRowHeight: CGFloat, dashboardScale: CGFloat,
          rowExpansion: Binding<[String: Bool]>?, navigation: GrafanaLayoutNavigation?,
          groupPath: String, card: @escaping (GrafanaPanel) -> Card) {
         self.group = group
-        self.usesDashboardGrid = usesDashboardGrid
         self.dashboardRowHeight = dashboardRowHeight
         self.dashboardScale = dashboardScale
         self.card = card
@@ -146,7 +143,7 @@ private struct GrafanaRowView<Card: View>: View {
         let expanded = expansion.wrappedValue
         if group.title.isEmpty {
             contents
-        } else if usesDashboardGrid {
+        } else {
             VStack(alignment: .leading, spacing: 8 * dashboardScale) {
                 Button {
                     expansion.wrappedValue.toggle()
@@ -174,16 +171,11 @@ private struct GrafanaRowView<Card: View>: View {
                 .grafanaScaled(by: dashboardScale)
                 if expanded { contents }
             }
-        } else {
-            DisclosureGroup(group.title, isExpanded: expansion) {
-                contents.padding(.top, 8)
-            }
-            .font(.system(size: 13, weight: .semibold))
         }
     }
 
     private var contents: some View {
-        GrafanaLayoutView(layout: group.layout, usesDashboardGrid: usesDashboardGrid,
+        GrafanaLayoutView(layout: group.layout,
                           dashboardRowHeight: dashboardRowHeight, dashboardScale: dashboardScale,
                           rowExpansion: rowExpansion, navigation: navigation,
                           groupPath: groupPath, card: card)
@@ -217,10 +209,9 @@ private struct GrafanaScaledLayout: Layout {
 
 private struct GrafanaGrid: Layout {
     let entries: [GrafanaPlacement]
-    let usesDashboardGrid: Bool
     var dashboardRowHeight: CGFloat = 30
-    private var gap: CGFloat { usesDashboardGrid ? 8 : 7 }
-    private var row: CGFloat { usesDashboardGrid ? dashboardRowHeight + gap : 26 }
+    private var gap: CGFloat { 8 }
+    private var row: CGFloat { dashboardRowHeight + gap }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? 800
@@ -239,10 +230,10 @@ private struct GrafanaGrid: Layout {
     }
 
     private func boxes(width: CGFloat) -> [CGRect] {
-        if width < (usesDashboardGrid ? 768 : 600) {
+        if width < 768 {
             var top: CGFloat = 0
             return entries.map { entry in
-                let height = usesDashboardGrid ? CGFloat(entry.height) * row - gap : max(100, CGFloat(entry.height) * row)
+                let height = CGFloat(entry.height) * row - gap
                 defer { top += height + gap }
                 return CGRect(x: 0, y: top, width: width, height: height)
             }

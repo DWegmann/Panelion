@@ -7,6 +7,9 @@ struct GrafanaLiveCredentials: Codable {
 }
 
 enum GrafanaCredentialStore {
+    // Keep the original Keychain service so updates can reuse saved logins and widget sessions.
+    private static let service = "eu.dwegmann.Kurvenlabor.grafana"
+
     enum Failure: Error { case locked, storage }
 
     static func load(for baseURL: URL) throws -> GrafanaLiveCredentials? {
@@ -40,7 +43,7 @@ enum GrafanaCredentialStore {
     }
 
     static func removeLegacyWidgetToken(for scope: String) throws {
-        try remove(matching: keychainQuery(service: "eu.dwegmann.Kurvenlabor.grafana.widget-access", account: scope))
+        try remove(matching: keychainQuery(service: service + ".widget-access", account: scope))
     }
 
     private static func data(matching query: [String: Any]) throws -> Data? {
@@ -92,11 +95,11 @@ enum GrafanaCredentialStore {
         url?.host = host
         if url?.port == 443 { url?.port = nil }
         let server = (url?.string ?? baseURL.absoluteString).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        return keychainQuery(service: "eu.dwegmann.Kurvenlabor.grafana", account: server)
+        return keychainQuery(service: service, account: server)
     }
 
     private static func widgetSessionQuery(_ scope: String) -> [String: Any] {
-        keychainQuery(service: "eu.dwegmann.Kurvenlabor.grafana.widget-session", account: scope)
+        keychainQuery(service: service + ".widget-session", account: scope)
     }
 
     private static func keychainQuery(service: String, account: String) -> [String: Any] {
@@ -125,7 +128,7 @@ enum GrafanaLiveError: LocalizedError {
         case .response: "Grafana hat keine gültige API-Antwort geliefert."
         case .http(let code): "Grafana antwortet mit HTTP \(code)."
         case .query: "Grafana konnte die Panel-Abfrage nicht ausführen."
-        case .unsupportedQuery: "Diese Panel-Abfrage wird im Prototyp noch nicht unterstützt."
+        case .unsupportedQuery: "Diese Panel-Abfrage wird von Panelion noch nicht unterstützt."
         case .timeRange: "Der Zeitraum dieses Panels wird noch nicht unterstützt."
         }
     }

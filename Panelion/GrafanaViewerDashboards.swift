@@ -296,7 +296,7 @@ struct GrafanaViewerRefreshStatus: View {
                 Image(systemName: "chevron.down").font(.caption2)
             }
             .font(.caption)
-            .foregroundStyle(warnings > 0 ? LabColor.amber : GrafanaTheme.subdued)
+            .foregroundStyle(warnings > 0 ? GrafanaTheme.warning : GrafanaTheme.subdued)
             .lineLimit(1)
             .frame(minHeight: 23)
             .contentShape(Rectangle())
