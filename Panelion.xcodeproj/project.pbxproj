@@ -1,0 +1,409 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		01901B530000000000000025 = { isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Defaults.xcconfig; sourceTree = "<group>"; };
+		01901B530000000000000001 = { isa = PBXBuildFile; fileRef = 01901B530000000000000011; };
+		01901B530000000000000002 = { isa = PBXBuildFile; fileRef = 01901B530000000000000012; };
+		01901B530000000000000003 = { isa = PBXBuildFile; fileRef = 01901B530000000000000013; };
+		01901B530000000000000004 = { isa = PBXBuildFile; fileRef = 01901B530000000000000015; };
+		01901B530000000000000005 = { isa = PBXBuildFile; fileRef = 01901B530000000000000016; };
+		01901B530000000000000006 = { isa = PBXBuildFile; fileRef = 01901B530000000000000017; };
+		01901B530000000000000007 = { isa = PBXBuildFile; fileRef = 01901B530000000000000018; };
+		01901B530000000000000008 = { isa = PBXBuildFile; fileRef = 01901B530000000000000019; };
+		01901B530000000000000009 = { isa = PBXBuildFile; fileRef = 01901B53000000000000001A; };
+		01901B53000000000000000A = { isa = PBXBuildFile; fileRef = 01901B53000000000000001B; };
+		01901B53000000000000000B = { isa = PBXBuildFile; fileRef = 01901B53000000000000001C; };
+		01901B53000000000000000C = { isa = PBXBuildFile; fileRef = 01901B53000000000000001D; };
+
+		01901B530000000000000011 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KurvenlaborApp.swift; sourceTree = "<group>"; };
+		01901B530000000000000012 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabData.swift; sourceTree = "<group>"; };
+		01901B530000000000000013 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartFigure.swift; sourceTree = "<group>"; };
+		01901B530000000000000014 = { isa = PBXFileReference; explicitFileType = wrapper.application; path = Kurvenlabor.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		01901B530000000000000015 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendDrawing.swift; sourceTree = "<group>"; };
+		01901B530000000000000016 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendLayerView.swift; sourceTree = "<group>"; };
+		01901B530000000000000017 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendInteraction.swift; sourceTree = "<group>"; };
+		01901B530000000000000018 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrafanaImport.swift; sourceTree = "<group>"; };
+		01901B530000000000000019 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrafanaPanels.swift; sourceTree = "<group>"; };
+		01901B53000000000000001A = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrafanaWorkspace.swift; sourceTree = "<group>"; };
+		01901B53000000000000001B = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrafanaTrendDrawing.swift; sourceTree = "<group>"; };
+		01901B53000000000000001C = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrafanaLiveAPI.swift; sourceTree = "<group>"; };
+		01901B53000000000000001D = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrafanaLiveView.swift; sourceTree = "<group>"; };
+		01901B53000000000000000D = { isa = PBXBuildFile; fileRef = 01901B53000000000000001E; };
+		01901B53000000000000001E = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrafanaOrigin.swift; sourceTree = "<group>"; };
+		01901B53000000000000000E = { isa = PBXBuildFile; fileRef = 01901B53000000000000001F; };
+		01901B53000000000000001F = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrafanaLayoutView.swift; sourceTree = "<group>"; };
+		01901B53000000000000000F = { isa = PBXBuildFile; fileRef = 01901B530000000000000024; };
+		01901B530000000000000024 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabColor.swift; sourceTree = "<group>"; };
+
+		01901B530000000000000021 = {
+			isa = PBXGroup;
+			children = (01901B530000000000000025, 01901B530000000000000022, 01901B530000000000010021, 01901B530000000000020021, 01901B530000000000000023,);
+			sourceTree = "<group>";
+		};
+		01901B530000000000000022 = {
+			isa = PBXGroup;
+			children = (01901B530000000000000011, 01901B530000000000000012, 01901B530000000000000013, 01901B530000000000000015, 01901B530000000000000016, 01901B530000000000000017, 01901B530000000000000018, 01901B530000000000000019, 01901B53000000000000001A, 01901B53000000000000001B, 01901B53000000000000001C, 01901B53000000000000001D, 01901B53000000000000001E, 01901B53000000000000001F, 01901B530000000000000024,);
+			path = Kurvenlabor;
+			sourceTree = "<group>";
+		};
+		01901B530000000000000023 = {
+			isa = PBXGroup;
+			children = (01901B530000000000000014, 01901B530000000000010014, 01901B530000000000020014,);
+			name = Products;
+			sourceTree = "<group>";
+		};
+
+		01901B530000000000000030 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (01901B530000000000000001, 01901B530000000000000002, 01901B530000000000000003, 01901B530000000000000004, 01901B530000000000000005, 01901B530000000000000006, 01901B530000000000000007, 01901B530000000000000008, 01901B530000000000000009, 01901B53000000000000000A, 01901B53000000000000000B, 01901B53000000000000000C, 01901B53000000000000000D, 01901B53000000000000000E, 01901B53000000000000000F,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		01901B530000000000000031 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+
+		01901B530000000000000040 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 01901B530000000000000052;
+			buildPhases = (01901B530000000000000030, 01901B530000000000000031,);
+			buildRules = ();
+			dependencies = ();
+			name = Kurvenlabor;
+			productName = Kurvenlabor;
+			productReference = 01901B530000000000000014;
+			productType = "com.apple.product-type.application";
+		};
+		01901B530000000000000041 = {
+			isa = PBXProject;
+			attributes = { BuildIndependentTargetsInParallel = YES; };
+			buildConfigurationList = 01901B530000000000000051;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = de;
+			hasScannedForEncodings = 0;
+			knownRegions = (de, en, Base,);
+			mainGroup = 01901B530000000000000021;
+			productRefGroup = 01901B530000000000000023;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (01901B530000000000000040, 01901B530000000000010040, 01901B530000000000020040,);
+		};
+
+		01901B530000000000000051 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (01901B530000000000000061, 01901B530000000000000062,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		01901B530000000000000052 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (01901B530000000000000063, 01901B530000000000000064,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		01901B530000000000000061 = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 01901B530000000000000025;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_TESTABILITY = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		01901B530000000000000062 = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 01901B530000000000000025;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		01901B530000000000000063 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 9;
+				INFOPLIST_FILE = Kurvenlabor/Info.plist;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.6.0;
+				PRODUCT_BUNDLE_IDENTIFIER = eu.dwegmann.Kurvenlabor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Debug;
+		};
+		01901B530000000000000064 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 9;
+				INFOPLIST_FILE = Kurvenlabor/Info.plist;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.6.0;
+				PRODUCT_BUNDLE_IDENTIFIER = eu.dwegmann.Kurvenlabor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Release;
+		};
+		01901B530000000000010001 = { isa = PBXBuildFile; fileRef = 01901B530000000000010011; };
+		01901B530000000000010002 = { isa = PBXBuildFile; fileRef = 01901B530000000000010012; };
+		01901B530000000000010003 = { isa = PBXBuildFile; fileRef = 01901B530000000000010013; };
+		01901B530000000000010004 = { isa = PBXBuildFile; fileRef = 01901B530000000000000012; };
+		01901B530000000000010005 = { isa = PBXBuildFile; fileRef = 01901B530000000000000015; };
+		01901B530000000000010006 = { isa = PBXBuildFile; fileRef = 01901B530000000000000016; };
+		01901B530000000000010007 = { isa = PBXBuildFile; fileRef = 01901B530000000000000017; };
+		01901B530000000000010008 = { isa = PBXBuildFile; fileRef = 01901B530000000000000018; };
+		01901B530000000000010009 = { isa = PBXBuildFile; fileRef = 01901B530000000000000019; };
+		01901B53000000000001000A = { isa = PBXBuildFile; fileRef = 01901B53000000000000001B; };
+		01901B53000000000001000B = { isa = PBXBuildFile; fileRef = 01901B53000000000000001C; };
+		01901B53000000000001000C = { isa = PBXBuildFile; fileRef = 01901B53000000000000001E; };
+		01901B53000000000001000D = { isa = PBXBuildFile; fileRef = 01901B53000000000000001F; };
+		01901B53000000000001000E = { isa = PBXBuildFile; fileRef = 01901B530000000000000024; };
+		01901B53000000000001000F = { isa = PBXBuildFile; fileRef = 01901B530000000000010016; };
+		01901B530000000000010010 = { isa = PBXBuildFile; fileRef = 01901B530000000000010017; };
+		01901B530000000000010018 = { isa = PBXBuildFile; fileRef = 01901B530000000000020011; };
+		01901B530000000000010019 = { isa = PBXBuildFile; fileRef = 01901B530000000000020014; settings = { ATTRIBUTES = (RemoveHeadersOnCopy,); }; };
+		01901B53000000000001001A = { isa = PBXBuildFile; fileRef = 01901B53000000000001001B; };
+		01901B53000000000001001C = { isa = PBXBuildFile; fileRef = 01901B53000000000001001D; };
+		01901B53000000000001001E = { isa = PBXBuildFile; fileRef = 01901B53000000000001001F; };
+		01901B530000000000010011 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelionApp.swift; sourceTree = "<group>"; };
+		01901B530000000000010012 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrafanaViewerCache.swift; sourceTree = "<group>"; };
+		01901B530000000000010013 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrafanaViewerPanel.swift; sourceTree = "<group>"; };
+		01901B530000000000010014 = { isa = PBXFileReference; explicitFileType = wrapper.application; path = "Panelion.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		01901B530000000000010015 = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		01901B530000000000010016 = { isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		01901B530000000000010017 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrafanaViewerDashboards.swift; sourceTree = "<group>"; };
+		01901B53000000000001001B = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrafanaViewerWidget.swift; sourceTree = "<group>"; };
+		01901B53000000000001001D = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrafanaWidgetRefresh.swift; sourceTree = "<group>"; };
+		01901B53000000000001001F = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrafanaWidgetRefreshSettings.swift; sourceTree = "<group>"; };
+
+		01901B530000000000010022 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrafanaViewerNavigation.swift; sourceTree = "<group>"; };
+		01901B530000000000010023 = { isa = PBXBuildFile; fileRef = 01901B530000000000010022; };
+		01901B530000000000010024 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrafanaViewerDashboardModel.swift; sourceTree = "<group>"; };
+		01901B530000000000010025 = { isa = PBXBuildFile; fileRef = 01901B530000000000010024; };
+		01901B530000000000010021 = {
+			isa = PBXGroup;
+			children = (01901B530000000000010011, 01901B530000000000010012, 01901B530000000000010013, 01901B530000000000010017, 01901B530000000000010022, 01901B530000000000010024, 01901B53000000000001001B, 01901B53000000000001001D, 01901B53000000000001001F, 01901B530000000000010015, 01901B530000000000010016,);
+			path = Panelion;
+			sourceTree = "<group>";
+		};
+		01901B530000000000010030 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (01901B530000000000010001, 01901B530000000000010002, 01901B530000000000010003, 01901B530000000000010004, 01901B530000000000010005, 01901B530000000000010006, 01901B530000000000010007, 01901B530000000000010008, 01901B530000000000010009, 01901B53000000000001000A, 01901B53000000000001000B, 01901B53000000000001000C, 01901B53000000000001000D, 01901B53000000000001000E, 01901B530000000000010010, 01901B530000000000010018, 01901B53000000000001001A, 01901B53000000000001001C, 01901B53000000000001001E, 01901B530000000000010023, 01901B530000000000010025,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		01901B530000000000010031 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		01901B530000000000010032 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (01901B53000000000001000F,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		01901B530000000000010033 = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (01901B530000000000010019,);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		01901B530000000000010040 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 01901B530000000000010052;
+			buildPhases = (01901B530000000000010030, 01901B530000000000010031, 01901B530000000000010032, 01901B530000000000010033,);
+			buildRules = ();
+			dependencies = (01901B530000000000020041,);
+			name = "Panelion";
+			productName = "Panelion";
+			productReference = 01901B530000000000010014;
+			productType = "com.apple.product-type.application";
+		};
+		01901B530000000000010052 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (01901B530000000000010063, 01901B530000000000010064,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		01901B530000000000010063 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = PanelionWidget/PanelionWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 7;
+				GENERATE_INFOPLIST_FILE = YES;
+				GRAFANA_VIEWER_BUNDLE_IDENTIFIER = eu.dwegmann.GrafanaViewer;
+				INFOPLIST_FILE = Panelion/Info.plist;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(GRAFANA_VIEWER_BUNDLE_IDENTIFIER)";
+				PRODUCT_MODULE_NAME = Grafana_iPad;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Debug;
+		};
+		01901B530000000000010064 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = PanelionWidget/PanelionWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 7;
+				GENERATE_INFOPLIST_FILE = YES;
+				GRAFANA_VIEWER_BUNDLE_IDENTIFIER = eu.dwegmann.GrafanaViewer;
+				INFOPLIST_FILE = Panelion/Info.plist;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(GRAFANA_VIEWER_BUNDLE_IDENTIFIER)";
+				PRODUCT_MODULE_NAME = Grafana_iPad;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Release;
+		};
+		01901B530000000000020001 = { isa = PBXBuildFile; fileRef = 01901B530000000000020011; };
+		01901B530000000000020002 = { isa = PBXBuildFile; fileRef = 01901B530000000000020012; };
+		01901B530000000000020011 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrafanaWidgetData.swift; sourceTree = "<group>"; };
+		01901B530000000000020012 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelionGraphWidget.swift; sourceTree = "<group>"; };
+		01901B530000000000020013 = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		01901B530000000000020014 = { isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; path = "PanelionWidget.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		01901B530000000000020015 = { isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PanelionWidget.entitlements; sourceTree = "<group>"; };
+		01901B530000000000020021 = {
+			isa = PBXGroup;
+			children = (01901B530000000000020011, 01901B530000000000020012, 01901B530000000000020013, 01901B530000000000020015,);
+			path = PanelionWidget;
+			sourceTree = "<group>";
+		};
+		01901B530000000000020030 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (01901B530000000000020001, 01901B530000000000020002,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		01901B530000000000020040 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 01901B530000000000020052;
+			buildPhases = (01901B530000000000020030,);
+			buildRules = ();
+			dependencies = ();
+			name = PanelionWidget;
+			productName = PanelionWidget;
+			productReference = 01901B530000000000020014;
+			productType = "com.apple.product-type.app-extension";
+		};
+		01901B530000000000020041 = {
+			isa = PBXTargetDependency;
+			target = 01901B530000000000020040;
+			targetProxy = 01901B530000000000020042;
+		};
+		01901B530000000000020042 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 01901B530000000000000041;
+			proxyType = 1;
+			remoteGlobalIDString = 01901B530000000000020040;
+			remoteInfo = PanelionWidget;
+		};
+		01901B530000000000020052 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (01901B530000000000020063, 01901B530000000000020064,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		01901B530000000000020063 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = PanelionWidget/PanelionWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 7;
+				GENERATE_INFOPLIST_FILE = YES;
+				GRAFANA_VIEWER_BUNDLE_IDENTIFIER = eu.dwegmann.GrafanaViewer;
+				INFOPLIST_FILE = PanelionWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(GRAFANA_VIEWER_BUNDLE_IDENTIFIER).GraphWidget";
+				PRODUCT_MODULE_NAME = GrafanaWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Debug;
+		};
+		01901B530000000000020064 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = PanelionWidget/PanelionWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 7;
+				GENERATE_INFOPLIST_FILE = YES;
+				GRAFANA_VIEWER_BUNDLE_IDENTIFIER = eu.dwegmann.GrafanaViewer;
+				INFOPLIST_FILE = PanelionWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(GRAFANA_VIEWER_BUNDLE_IDENTIFIER).GraphWidget";
+				PRODUCT_MODULE_NAME = GrafanaWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Release;
+		};
+	};
+	rootObject = 01901B530000000000000041;
+}

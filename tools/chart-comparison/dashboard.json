@@ -1,0 +1,49 @@
+{
+  "uid": "chart-comparison",
+  "title": "Chartvergleich",
+  "schemaVersion": 42,
+  "editable": false,
+  "timezone": "utc",
+  "time": {
+    "from": "2026-01-15T12:00:00Z",
+    "to": "2026-01-15T18:00:00Z"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Raumtemperatur",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 8 },
+      "datasource": { "type": "grafana-testdata-datasource", "uid": "comparison-data" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "comparison-data" },
+          "scenarioId": "csv_content",
+          "csvContent": "Time,Wohnzimmer,Arbeitszimmer\n2026-01-15T12:00:00Z,20.0,18.5\n2026-01-15T13:00:00Z,20.8,19.1\n2026-01-15T14:00:00Z,21.5,20.7\n2026-01-15T15:00:00Z,21.0,20.5\n2026-01-15T16:00:00Z,22.0,19.8\n2026-01-15T17:00:00Z,21.6,20.2\n2026-01-15T18:00:00Z,20.9,19.6"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 1,
+          "min": 18,
+          "max": 23,
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": [] },
+        "tooltip": { "mode": "single", "sort": "none" }
+      }
+    }
+  ]
+}

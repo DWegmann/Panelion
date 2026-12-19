@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PanelionServer</key>
+	<string>$(PANELION_SERVER)</string>
+	<key>PanelionDashboard</key>
+	<string>$(PANELION_DASHBOARD)</string>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>$(GRAFANA_VIEWER_BUNDLE_IDENTIFIER).widget-refresh</string>
+	</array>
+	<key>GrafanaWidgetAccessGroup</key>
+	<string>$(AppIdentifierPrefix)$(GRAFANA_VIEWER_BUNDLE_IDENTIFIER).widget-data</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict/>
+	</dict>
+</dict>
+</plist>

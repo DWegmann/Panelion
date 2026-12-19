@@ -1,0 +1,4 @@
+// Leave blank for a clean install. Never put credentials into build settings.
+PANELION_SERVER =
+PANELION_DASHBOARD =
+#include? "Local.xcconfig"

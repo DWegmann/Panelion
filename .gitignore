@@ -1,0 +1,19 @@
+.build/
+DerivedData/
+xcuserdata/
+.DS_Store
+
+# Local settings and development notes
+/AGENTS.md
+/Local.xcconfig
+*.local.md
+/tools/chart-comparison/fetch_fixture.py
+.env
+.env.*
+*.mobileprovision
+*.p12
+*.pem
+*.ipa
+*.xcarchive/
+*.xcuserstate
+__pycache__/
