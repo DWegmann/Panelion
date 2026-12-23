@@ -158,7 +158,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = PanelionWidget/PanelionWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 10;
 				GENERATE_INFOPLIST_FILE = YES;
 				GRAFANA_VIEWER_BUNDLE_IDENTIFIER = eu.dwegmann.GrafanaViewer;
 				INFOPLIST_FILE = Panelion/Info.plist;
@@ -183,7 +183,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = PanelionWidget/PanelionWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 10;
 				GENERATE_INFOPLIST_FILE = YES;
 				GRAFANA_VIEWER_BUNDLE_IDENTIFIER = eu.dwegmann.GrafanaViewer;
 				INFOPLIST_FILE = Panelion/Info.plist;
@@ -256,7 +256,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = PanelionWidget/PanelionWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 10;
 				GENERATE_INFOPLIST_FILE = YES;
 				GRAFANA_VIEWER_BUNDLE_IDENTIFIER = eu.dwegmann.GrafanaViewer;
 				INFOPLIST_FILE = PanelionWidget/Info.plist;
@@ -280,7 +280,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = PanelionWidget/PanelionWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 10;
 				GENERATE_INFOPLIST_FILE = YES;
 				GRAFANA_VIEWER_BUNDLE_IDENTIFIER = eu.dwegmann.GrafanaViewer;
 				INFOPLIST_FILE = PanelionWidget/Info.plist;

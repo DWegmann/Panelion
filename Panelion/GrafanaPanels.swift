@@ -232,7 +232,8 @@ struct GrafanaPanelCard: View {
         case "table":
             GrafanaTableView(panel: panel, frames: frames)
         case "state-timeline":
-            GrafanaTimelineView(panel: panel, frames: frames, time: time, timeZone: timeZone)
+            GrafanaTimelineView(panel: panel, frames: frames, time: time, timeZone: timeZone,
+                                dataRevision: dataRevision)
         default:
             EmptyView()
         }
@@ -392,6 +393,7 @@ private enum GrafanaLegendCalculation: String, Identifiable {
     case first, firstNotNull, last, lastNotNull, min, max, mean, sum, diff, diffperc
 
     var id: String { rawValue }
+    var columnWidth: CGFloat { self == .diffperc ? 110 : 64 }
     var title: String {
         switch self {
         case .first: "First"
@@ -435,6 +437,107 @@ private enum GrafanaLegendCalculation: String, Identifiable {
                 .grouping(.never).precision(.fractionLength(digits))) + "%"
         }
         return series.style.chartLabel(value)
+    }
+}
+
+private enum GrafanaLegendColumn: Equatable {
+    case name
+    case calculation(GrafanaLegendCalculation)
+
+    var title: String {
+        switch self {
+        case .name: "Name"
+        case .calculation(let calculation): calculation.title
+        }
+    }
+
+    var width: CGFloat? {
+        switch self {
+        case .name: nil
+        case .calculation(let calculation): calculation.columnWidth
+        }
+    }
+}
+
+private enum GrafanaLegendSort {
+    case original
+    case column(GrafanaLegendColumn, descending: Bool)
+
+    init(options: GrafanaJSON, calculations: [GrafanaLegendCalculation]) {
+        let descending = options["sortDesc"] as? Bool == true
+        let key = options.string("sortBy")
+        if key == "Name" {
+            self = .column(.name, descending: descending)
+        } else if let calculation = calculations.first(where: { $0.title == key || $0.rawValue == key }) {
+            self = .column(.calculation(calculation), descending: descending)
+        } else {
+            self = .original
+        }
+    }
+
+    func direction(for column: GrafanaLegendColumn) -> Bool? {
+        if case .column(column, let descending) = self { return descending }
+        return nil
+    }
+
+    func toggling(_ column: GrafanaLegendColumn) -> Self {
+        switch direction(for: column) {
+        case true: .column(column, descending: false)
+        case false: .original
+        case nil: .column(column, descending: true)
+        }
+    }
+
+    func ordered<Series>(_ series: [Series], name: (Series) -> String,
+                         value: (Series, GrafanaLegendCalculation) -> Double?) -> [Series] {
+        switch self {
+        case .original:
+            return series
+        case .column(.name, let descending):
+            return series.sorted {
+                let comparison = name($0).localizedStandardCompare(name($1))
+                return descending ? comparison == .orderedDescending : comparison == .orderedAscending
+            }
+        case .column(.calculation(let calculation), let descending):
+            return series.map { entry in
+                let number = value(entry, calculation).flatMap { $0.isFinite ? $0 : nil } ?? -.infinity
+                return (entry, number)
+            }.sorted {
+                descending ? $0.1 > $1.1 : $0.1 < $1.1
+            }.map { $0.0 }
+        }
+    }
+}
+
+private struct GrafanaLegendHeader: View {
+    let column: GrafanaLegendColumn
+    @Binding var sort: GrafanaLegendSort
+
+    var body: some View {
+        let descending = sort.direction(for: column)
+        let alignment: Alignment = column == .name ? .leading : .trailing
+        Button {
+            sort = sort.toggling(column)
+        } label: {
+            HStack(spacing: 3) {
+                Text(column.title)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if let descending {
+                    Image(systemName: descending ? "chevron.down" : "chevron.up")
+                        .font(.system(size: 7))
+                        .accessibilityHidden(true)
+                }
+            }
+            .frame(width: column.width, alignment: alignment)
+            .frame(minWidth: 44, alignment: alignment)
+            .frame(height: 24)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityValue(descending.map { $0 ? "Absteigend" : "Aufsteigend" } ?? "")
+        .accessibilityHint("Sortierung ändern")
     }
 }
 
@@ -484,6 +587,7 @@ private struct GrafanaTrendView: View {
     @State private var cachedPlot: CachedPlot?
     @State private var listLegendHeight: CGFloat = 32
     @State private var isolation: Isolation?
+    @State private var legendSortOverride: GrafanaLegendSort?
 
     private struct Isolation {
         let key: GrafanaSeries.LegendKey
@@ -545,9 +649,10 @@ private struct GrafanaTrendView: View {
         (legendOptions["calcs"] as? [String] ?? []).compactMap(GrafanaLegendCalculation.init(rawValue:))
     }
 
-    private var legendSort: GrafanaLegendCalculation? {
-        guard let name = legendOptions.string("sortBy") else { return nil }
-        return legendCalculations.first { $0.title == name || $0.rawValue == name }
+    private var legendSort: Binding<GrafanaLegendSort> {
+        Binding {
+            legendSortOverride ?? GrafanaLegendSort(options: legendOptions, calculations: legendCalculations)
+        } set: { legendSortOverride = $0 }
     }
 
     private var preferredRightLegendWidth: CGFloat {
@@ -561,7 +666,7 @@ private struct GrafanaTrendView: View {
 
     @ViewBuilder private var rightLegend: some View {
         if legendOptions.string("displayMode") == "table" {
-            legendTable.padding(.top, 8)
+            legendTable(legendSeries).padding(.top, 8)
         } else {
             ScrollView {
                 legendList(legendSeries, vertical: true)
@@ -573,22 +678,8 @@ private struct GrafanaTrendView: View {
 
     private var legendSeries: [GrafanaSeries] {
         let lines = model.series.filter { $0.style.showsInLegend }
-        let descending = legendOptions["sortDesc"] as? Bool == true
-        switch legendOptions.string("sortBy") {
-        case "Name":
-            return lines.sorted {
-                let comparison = $0.name.localizedStandardCompare($1.name)
-                return descending ? comparison == .orderedDescending : comparison == .orderedAscending
-            }
-        default:
-            guard let calculation = legendSort else { return lines }
-            let values = lines.map { ($0, calculation.value(for: $0)) }
-            return values.sorted {
-                let left = $0.1 ?? -.infinity
-                let right = $1.1 ?? -.infinity
-                if left == right { return $0.0.id < $1.0.id }
-                return descending ? left > right : left < right
-            }.map { $0.0 }
+        return legendSort.wrappedValue.ordered(lines, name: \.name) { line, calculation in
+            calculation.value(for: line)
         }
     }
 
@@ -596,12 +687,12 @@ private struct GrafanaTrendView: View {
         GeometryReader { geometry in
             VStack(alignment: .leading, spacing: 0) {
                 chart
+                let lines = legendSeries
                 if legendOptions.string("displayMode") == "table" {
-                    let rows = CGFloat(legendSeries.count + 1)
+                    let rows = CGFloat(lines.count + 1)
                     let maximumHeight = (max(0, geometry.size.height - 8) * 0.35).rounded(.down)
-                    legendTable.frame(height: min(maximumHeight, rows * 24))
+                    legendTable(lines).frame(height: min(maximumHeight, rows * 24))
                 } else {
-                    let lines = legendSeries
                     let left = lines.filter { !model.usesRightAxis($0) }
                     let right = lines.filter { model.usesRightAxis($0) }
                     ScrollView {
@@ -647,24 +738,16 @@ private struct GrafanaTrendView: View {
         }
     }
 
-    private var legendTable: some View {
+    private func legendTable(_ lines: [GrafanaSeries]) -> some View {
         let calculations = legendCalculations
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
-                HStack(spacing: 3) {
-                    Text("Name")
-                    if legendOptions.string("sortBy") == "Name" {
-                        Image(systemName: legendOptions["sortDesc"] as? Bool == true ? "chevron.down" : "chevron.up")
-                            .font(.system(size: 7))
-                    }
-                }
-                .padding(.leading, 30)
+                GrafanaLegendHeader(column: .name, sort: legendSort)
+                    .padding(.leading, 30)
                 Spacer(minLength: 0)
                 resetSelection
                 ForEach(calculations) { calculation in
-                    let direction = legendOptions["sortDesc"] as? Bool == true ? "chevron.down" : "chevron.up"
-                    legendCell(calculation.title, header: true, sortDirection: legendSort == calculation ? direction : nil,
-                               width: calculation == .diffperc ? 110 : 64)
+                    GrafanaLegendHeader(column: .calculation(calculation), sort: legendSort)
                 }
             }
             .font(.system(size: 12, weight: .medium))
@@ -674,13 +757,18 @@ private struct GrafanaTrendView: View {
             .overlay(alignment: .bottom) { Rectangle().fill(GrafanaTheme.gridInk.color).frame(height: 1) }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(legendSeries) { line in
+                    ForEach(lines) { line in
                         legendButton(line) {
                             HStack(spacing: 6) {
                                 legendEntry(line)
                                 Spacer(minLength: 4)
                                 ForEach(calculations) { calculation in
-                                    legendCell(calculation.label(for: line), width: calculation == .diffperc ? 110 : 64)
+                                    Text(calculation.label(for: line))
+                                        .font(.system(size: 12))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.7)
+                                        .foregroundStyle(GrafanaTheme.label)
+                                        .frame(width: calculation.columnWidth, alignment: .trailing)
                                 }
                             }
                             .padding(.horizontal, 8)
@@ -705,20 +793,6 @@ private struct GrafanaTrendView: View {
         .accessibilityAddTraits(selected ? [.isSelected] : [])
         .accessibilityHint(selected ? "Alle Messreihen anzeigen" : "Nur diese Messreihe anzeigen")
         .accessibilityIdentifier("grafana-legend-series-\(line.id)")
-    }
-
-    private func legendCell(_ text: String, header: Bool = false, sortDirection: String? = nil, width: CGFloat = 64) -> some View {
-        HStack(spacing: 3) {
-            Text(text)
-                .font(.system(size: 12, weight: header ? .medium : .regular))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            if let sortDirection {
-                Image(systemName: sortDirection).font(.system(size: 7))
-            }
-        }
-        .foregroundStyle(header ? GrafanaTheme.legendHeader : GrafanaTheme.label)
-        .frame(width: width, alignment: .trailing)
     }
 
     private func legendEntry(_ line: GrafanaSeries, values: [String] = []) -> some View {
@@ -939,6 +1013,7 @@ struct GrafanaBarView: View {
     let panel: GrafanaPanel
     let frames: [GrafanaFrame]
     @State private var isolatedSeries: GrafanaSeries.LegendKey?
+    @State private var legendSortOverride: GrafanaLegendSort?
 
     var body: some View {
         let points = GrafanaRenderSignposts.measure("Read bars", panelID: panel.id) { values() }
@@ -959,6 +1034,8 @@ struct GrafanaBarView: View {
             let legend = panel.options.object("legend")
             let showLegend = legend["showLegend"] as? Bool != false
             let right = showLegend && legend.string("placement") == "right" && geometry.size.width >= 600
+            let table = legend.string("displayMode") == "table"
+            let legendHeight = table ? min(geometry.size.height * 0.35, CGFloat(entries.count + 1) * 25) : 18
             let layout = right ? AnyLayout(HStackLayout(alignment: .top, spacing: 8)) : AnyLayout(VStackLayout(spacing: 5))
             layout {
                 GeometryReader { plotGeometry in
@@ -969,59 +1046,67 @@ struct GrafanaBarView: View {
                 }
                 .accessibilityLabel("\(panel.title), Balkendiagramm, Core Animation")
                 if showLegend {
-                    barLegend(entries, points: points, isolated: isolated, vertical: right)
+                    barLegend(entries, points: points, isolated: isolated, vertical: right || table, table: table)
                         .frame(width: right ? min(geometry.size.width * 0.6, legend.number("width") ?? 240) : nil,
-                               height: right ? nil : 18)
+                               height: right ? nil : legendHeight)
                 }
             }
         }
     }
 
     private func barLegend(_ entries: [GrafanaBarPoint], points: [GrafanaBarPoint],
-                           isolated: GrafanaSeries.LegendKey?, vertical: Bool) -> some View {
+                           isolated: GrafanaSeries.LegendKey?, vertical: Bool, table: Bool) -> some View {
         let legend = panel.options.object("legend")
         let totals = Dictionary(grouping: points, by: \.key).mapValues { $0.reduce(0) { $0 + $1.value } }
-        let showTotal = (legend["calcs"] as? [String] ?? []).contains("sum")
-        let descending = legend["sortDesc"] as? Bool == true
-        let sorted = legend.string("sortBy") == "Total" ? entries.sorted {
-            let a = totals[$0.key] ?? 0, b = totals[$1.key] ?? 0
-            return descending ? a > b : a < b
-        } : entries
+        let showTotal = table && (legend["calcs"] as? [String] ?? []).contains("sum")
+        let sort = Binding {
+            legendSortOverride ?? GrafanaLegendSort(options: legend, calculations: [.sum])
+        } set: { legendSortOverride = $0 }
+        let sorted = sort.wrappedValue.ordered(entries, name: \.name) { series, _ in totals[series.key] }
         let layout = vertical ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 12))
         let style = GrafanaFieldStyle(config: panel.fieldConfig.object("defaults"))
-        return ScrollView(vertical ? .vertical : .horizontal) {
-            layout {
-                if vertical && legend.string("displayMode") == "table" && showTotal {
-                    HStack {
-                        Text("Name")
-                        Spacer()
-                        Text("Total")
+        return VStack(alignment: .leading, spacing: 0) {
+            if table {
+                HStack(spacing: 6) {
+                    GrafanaLegendHeader(column: .name, sort: sort)
+                        .padding(.leading, 17)
+                    Spacer(minLength: 4)
+                    if showTotal {
+                        GrafanaLegendHeader(column: .calculation(.sum), sort: sort)
                     }
-                    .foregroundStyle(GrafanaTheme.link)
-                    .frame(height: 25)
                 }
-                ForEach(sorted, id: \.key) { series in
-                    let selected = isolated == series.key
-                    Button { isolatedSeries = selected ? nil : series.key } label: {
-                        HStack(spacing: 6) {
-                            RoundedRectangle(cornerRadius: 1).fill(series.color).frame(width: 11, height: 3)
-                            Text(series.name).lineLimit(1)
-                            if vertical && legend.string("displayMode") == "table" && showTotal {
-                                Spacer(minLength: 4)
-                                Text(style.chartLabel(totals[series.key] ?? 0)).monospacedDigit()
-                            }
-                        }.contentShape(Rectangle())
+                .foregroundStyle(GrafanaTheme.link)
+                .frame(height: 25)
+            }
+            ScrollView(vertical ? .vertical : .horizontal) {
+                layout {
+                    ForEach(sorted, id: \.key) { series in
+                        let selected = isolated == series.key
+                        Button { isolatedSeries = selected ? nil : series.key } label: {
+                            HStack(spacing: 6) {
+                                RoundedRectangle(cornerRadius: 1).fill(series.color).frame(width: 11, height: 3)
+                                Text(series.name).lineLimit(1)
+                                if showTotal {
+                                    Spacer(minLength: 4)
+                                    Text(style.chartLabel(totals[series.key] ?? 0))
+                                        .monospacedDigit()
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.7)
+                                        .frame(width: GrafanaLegendCalculation.sum.columnWidth, alignment: .trailing)
+                                }
+                            }.contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .opacity(isolated != nil && !selected ? 0.45 : 1)
+                        .frame(height: vertical ? 25 : nil)
+                        .accessibilityAddTraits(selected ? [.isSelected] : [])
                     }
-                    .buttonStyle(.plain)
-                    .opacity(isolated != nil && !selected ? 0.45 : 1)
-                    .frame(height: vertical ? 25 : nil)
-                    .accessibilityAddTraits(selected ? [.isSelected] : [])
                 }
             }
-            .font(.system(size: 11))
-            .foregroundStyle(GrafanaTheme.subdued)
+            .scrollIndicators(.hidden)
         }
-        .scrollIndicators(.hidden)
+        .font(.system(size: 11))
+        .foregroundStyle(GrafanaTheme.subdued)
     }
 
     private func uniqueSeries(_ points: [GrafanaBarPoint]) -> [GrafanaBarPoint] {
@@ -1880,6 +1965,12 @@ private struct GrafanaTimelineSegment: Identifiable {
     let color: Color
 }
 
+private struct GrafanaTimelineBar: Identifiable {
+    let segment: GrafanaTimelineSegment
+    let bounds: CGRect
+    var id: Int { segment.id }
+}
+
 private struct GrafanaTimelineModel {
     var rows: [String] = []
     var segments: [GrafanaTimelineSegment] = []
@@ -1901,6 +1992,7 @@ private struct GrafanaTimelineView: View {
     let frames: [GrafanaFrame]
     var time: GrafanaTimeRange? = nil
     var timeZone: String? = nil
+    var dataRevision: UUID? = nil
 
     private static let tickSteps: [Double] = [900, 1_800, 3_600, 7_200, 10_800, 21_600, 43_200, 86_400, 172_800]
 
@@ -1952,26 +2044,33 @@ private struct GrafanaTimelineView: View {
 
     private func plot(_ model: GrafanaTimelineModel, ticks: [Date], width: CGFloat, height: CGFloat,
                       barHeight: CGFloat, gap: CGFloat) -> some View {
+        let domain = model.domain
+        let bars = model.segments.map { segment in
+            let start = plotX(segment.from, domain: domain, width: width)
+            let end = plotX(segment.to, domain: domain, width: width)
+            // Exakte Breite wie im Web-Canvas: keine Mindestbreite. Ein Clamp würde
+            // schmale Segmente zentriert aufblähen und sich mit den Nachbarn
+            // überschlagen (doppelte Fülldeckung => dunklere Bänder).
+            return GrafanaTimelineBar(segment: segment, bounds: CGRect(
+                x: start, y: CGFloat(segment.row) * (barHeight + gap) * height,
+                width: max(end - start, 0), height: barHeight * height
+            ))
+        }
         return ZStack(alignment: .topLeading) {
             ForEach(ticks, id: \.self) { tick in
                 Rectangle().fill(GrafanaTheme.grid).frame(width: 1, height: height)
-                    .position(x: plotX(tick, model, width), y: height / 2)
+                    .position(x: plotX(tick, domain: domain, width: width), y: height / 2)
             }
-            ForEach(model.segments) { segment in
-                let start = plotX(segment.from, model, width)
-                let end = plotX(segment.to, model, width)
-                // Exakte Breite wie im Web-Canvas: keine Mindestbreite. Ein Clamp würde
-                // schmale Segmente zentriert aufblähen und sich mit den Nachbarn
-                // überschlagen (doppelte Fülldeckung => dunklere Bänder).
-                let displayed = Swift.max(end - start, 0)
+            ForEach(bars) { bar in
+                let segment = bar.segment
                 Rectangle()
                     .fill(segment.color)
-                    .frame(width: displayed, height: barHeight * height)
+                    .frame(width: bar.bounds.width, height: bar.bounds.height)
                     .overlay(alignment: .leading) {
                         // Wie in Grafana: Der Wertetext steht vollständig am Segmentanfang,
                         // wenn er passt; sonst wird er zeichenweise auf die längere Passende
                         // gekürzt und ganz verborgen erst, wenn nicht einmal ein Zeichen passt.
-                        let caption = Self.fittedCaption(segment.caption, available: displayed - 2)
+                        let caption = Self.fittedCaption(segment.caption, available: bar.bounds.width - 2)
                         if valueVisible, !segment.caption.isEmpty, valueMode != "never",
                            valueMode == "always" || caption != nil {
                             Text(caption ?? segment.caption)
@@ -1981,14 +2080,21 @@ private struct GrafanaTimelineView: View {
                                 .padding(.leading, 2)
                         }
                     }
-                    .position(x: (start + end) / 2, y: (CGFloat(segment.row) * (barHeight + gap) + barHeight / 2) * height)
+                    .position(x: bar.bounds.midX, y: bar.bounds.midY)
                     .accessibilityLabel("\(model.rows[segment.row]), \(segment.value)")
             }
         }
         .frame(width: width, height: height)
+        .overlay {
+            if panel.options.object("tooltip").string("mode") != "none", !bars.isEmpty {
+                GrafanaTimelineInspection(bars: bars, rows: model.rows, size: CGSize(width: width, height: height),
+                                          timeZone: zone, dataRevision: dataRevision)
+            }
+        }
     }
 
     private func axis(_ ticks: [Date], model: GrafanaTimelineModel, width: CGFloat, height: CGFloat) -> some View {
+        let domain = model.domain
         let step = tickStep(model, width: width) ?? 3_600
         return ZStack(alignment: .topLeading) {
             ForEach(ticks, id: \.self) { tick in
@@ -1998,7 +2104,7 @@ private struct GrafanaTimelineView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(GrafanaTheme.label)
                     .fixedSize()
-                    .position(x: plotX(tick, model, width), y: height / 2)
+                    .position(x: plotX(tick, domain: domain, width: width), y: height / 2)
             }
         }
         .frame(width: width, height: height)
@@ -2009,8 +2115,8 @@ private struct GrafanaTimelineView: View {
         return CGFloat(Swift.min(Swift.max(value, 0.2), 1))
     }
 
-    private func plotX(_ date: Date, _ model: GrafanaTimelineModel, _ width: CGFloat) -> CGFloat {
-        guard let domain = model.domain, domain.to > domain.from else { return 0 }
+    private func plotX(_ date: Date, domain: (from: Date, to: Date)?, width: CGFloat) -> CGFloat {
+        guard let domain, domain.to > domain.from else { return 0 }
         let fraction = date.timeIntervalSince(domain.from) / domain.to.timeIntervalSince(domain.from)
         return Swift.min(Swift.max(CGFloat(fraction) * width, 0), width)
     }
@@ -2180,4 +2286,91 @@ private struct GrafanaTimelineView: View {
         return (text as NSString).size(withAttributes: [.font: font]).width
     }
 
+}
+
+private struct GrafanaTimelineInspection: View {
+    let bars: [GrafanaTimelineBar]
+    let rows: [String]
+    let size: CGSize
+    let timeZone: TimeZone
+    let dataRevision: UUID?
+    @State private var hovered: Int?
+    @State private var pinned: Int?
+
+    var body: some View {
+        Rectangle()
+            .fill(.clear)
+            .contentShape(Rectangle())
+            .simultaneousGesture(SpatialTapGesture().onEnded { tap in
+                let bar = barIndex(at: tap.location)
+                pinned = pinned == bar ? nil : bar
+                hovered = nil
+            })
+            .onContinuousHover { phase in
+                switch phase {
+                case .active(let location): hovered = barIndex(at: location)
+                case .ended: hovered = nil
+                @unknown default: hovered = nil
+                }
+            }
+            .accessibilityHidden(true)
+            .overlay {
+                if let index = hovered ?? pinned, bars.indices.contains(index) {
+                    selection(bars[index])
+                        .allowsHitTesting(false)
+                }
+            }
+            .onChange(of: dataRevision) {
+                hovered = nil
+                pinned = nil
+            }
+    }
+
+    private func barIndex(at location: CGPoint) -> Int? {
+        bars.lastIndex { $0.bounds.contains(location) }
+    }
+
+    private func selection(_ bar: GrafanaTimelineBar) -> some View {
+        let bounds = bar.bounds
+        let alignment = Alignment(horizontal: bounds.midX < size.width / 2 ? .trailing : .leading,
+                                  vertical: bounds.midY < size.height / 2 ? .bottom : .top)
+        return Rectangle()
+            .strokeBorder(.white.opacity(0.85), lineWidth: min(1.5, bounds.width / 2, bounds.height / 2))
+            .frame(width: bounds.width, height: bounds.height)
+            .position(x: bounds.midX, y: bounds.midY)
+            .accessibilityHidden(true)
+            .overlay(alignment: alignment) {
+                tooltip(bar.segment)
+                    .frame(width: min(228, size.width - 8))
+                    .padding(4)
+            }
+    }
+
+    private func tooltip(_ segment: GrafanaTimelineSegment) -> some View {
+        var dateFormat = Date.FormatStyle.dateTime.day().month().year().hour().minute().second()
+        dateFormat.timeZone = timeZone
+        let duration = Duration.seconds(segment.to.timeIntervalSince(segment.from))
+        return VStack(alignment: .leading, spacing: 3) {
+            Text(rows[segment.row])
+                .foregroundStyle(GrafanaTheme.subdued)
+            HStack(spacing: 5) {
+                Circle().fill(segment.color).frame(width: 7, height: 7).accessibilityHidden(true)
+                Text(segment.value).fontWeight(.semibold)
+            }
+            Divider().overlay(GrafanaTheme.border)
+            Text("Von \(segment.from, format: dateFormat)")
+            Text("Bis \(segment.to, format: dateFormat)")
+            Text("Dauer \(duration, format: .units(allowed: [.days, .hours, .minutes, .seconds], width: .abbreviated))")
+        }
+        .font(.system(size: 11))
+        .foregroundStyle(GrafanaTheme.label)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(GrafanaTheme.canvas, in: RoundedRectangle(cornerRadius: 5))
+        .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(GrafanaTheme.border) }
+        .shadow(color: .black.opacity(0.35), radius: 5, y: 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("grafana-timeline-state")
+    }
 }
